@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "288542670656",
+    "project_id": "hollybiz-43e61",
+    "storage_bucket": "hollybiz-43e61.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:288542670656:android:970b22df2861b8767344a5",
+        "android_client_info": {
+          "package_name": "com.example.holly_biz_demo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD5J6eGyORX8iA1Wp7hqZALlqY0VGZ8p8A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
