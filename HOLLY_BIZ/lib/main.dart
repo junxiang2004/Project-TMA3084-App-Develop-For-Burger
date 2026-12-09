@@ -1,10 +1,19 @@
 
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
 
-import 'shared/main_share.dart';
-import 'screens/F03/sales_pages.dart';
-import 'screens/F07/event_pages.dart';
-void main() {
+import 'firebase_option.dart';
+import 'shares/main_share.dart';
+import 'screan/FR03/sales.dart';
+import 'screan/FR07/event.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
   runApp(const HollyBizApp());
 }
 
@@ -16,24 +25,18 @@ class HollyBizApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'HollyBiz',
-
       theme: ThemeData(
         useMaterial3: true,
-
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF285D4D),
         ),
-
-        scaffoldBackgroundColor:
-        const Color(0xFFF7F8F6),
-
+        scaffoldBackgroundColor: const Color(0xFFF7F8F6),
         appBarTheme: const AppBarTheme(
           backgroundColor: Colors.white,
           foregroundColor: Color(0xFF263D34),
           elevation: 0,
         ),
       ),
-
       home: const WebDashboardPage(),
     );
   }
@@ -47,9 +50,7 @@ class WebDashboardPage extends StatefulWidget {
       _WebDashboardPageState();
 }
 
-class _WebDashboardPageState
-    extends State<WebDashboardPage> {
-
+class _WebDashboardPageState extends State<WebDashboardPage> {
   int selectedIndex = 0;
 
   @override
@@ -58,10 +59,6 @@ class _WebDashboardPageState
 
     homeNavigationCallback = () {
       if (!mounted) return;
-
-      Navigator.of(context).popUntil(
-            (route) => route.isFirst,
-      );
 
       setState(() {
         selectedIndex = 0;
@@ -84,60 +81,35 @@ class _WebDashboardPageState
 
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: 12,
+        horizontal: 6,
         vertical: 4,
       ),
-
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-
-        onTap: () {
-          setState(() {
-            selectedIndex = index;
-          });
-        },
-
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 13,
-          ),
-
-          decoration: BoxDecoration(
-            color: selected
-                ? const Color(0xFF376B58)
-                : Colors.transparent,
-
-            borderRadius: BorderRadius.circular(8),
-          ),
-
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                size: 20,
-                color: selected
-                    ? Colors.white
-                    : const Color(0xFFD0DDD6),
-              ),
-
-              const SizedBox(width: 13),
-
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 14,
-
-                  fontWeight: selected
-                      ? FontWeight.w600
-                      : FontWeight.normal,
-
-                  color: selected
-                      ? Colors.white
-                      : const Color(0xFFD0DDD6),
-                ),
-              ),
-            ],
+      child: Tooltip(
+        message: title,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () {
+            setState(() {
+              selectedIndex = index;
+            });
+          },
+          child: Container(
+            width: 52,
+            height: 46,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected
+                  ? const Color(0xFF376B58)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              icon,
+              size: 22,
+              color: selected
+                  ? Colors.white
+                  : const Color(0xFFD0DDD6),
+            ),
           ),
         ),
       ),
@@ -152,10 +124,10 @@ class _WebDashboardPageState
         );
 
       case 1:
-        return SalesPage();
+        return const SalesPage();
 
       case 2:
-        return EventPage();
+        return const EventPage();
 
       case 3:
         return const BlankContentPage(
@@ -188,147 +160,125 @@ class _WebDashboardPageState
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF7F8F6),
-
       body: LayoutBuilder(
         builder: (context, constraints) {
-          double sidebarWidth =
-          constraints.maxWidth < 850 ? 190 : 235;
+          double contentWidth = constraints.maxWidth - 64;
 
-          return Row(
-            children: [
-              Container(
-                width: sidebarWidth,
-                height: double.infinity,
-                color: const Color(0xFF203D34),
+          if (contentWidth > 430) {
+            contentWidth = 430;
+          }
 
-                child: Column(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
+          if (contentWidth < 0) {
+            contentWidth = 0;
+          }
 
-                  children: [
-                    Container(
-                      height: 80,
+          double totalWidth = contentWidth + 64;
 
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                      ),
-
-                      alignment: Alignment.centerLeft,
-
-                      child: Row(
-                        children: [
-                          const Icon(
+          return Center(
+            child: SizedBox(
+              width: totalWidth,
+              height: constraints.maxHeight,
+              child: Row(
+                children: [
+                  Container(
+                    width: 64,
+                    height: double.infinity,
+                    color: const Color(0xFF203D34),
+                    child: Column(
+                      children: [
+                        Container(
+                          height: 80,
+                          alignment: Alignment.center,
+                          child: const Icon(
                             Icons.storefront,
                             color: Colors.white,
-                            size: 27,
+                            size: 25,
                           ),
-
-                          const SizedBox(width: 10),
-
-                          const Text(
-                            'HollyBiz',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const Divider(
-                      color: Color(0xFF526C61),
-                      height: 1,
-                    ),
-
-                    const SizedBox(height: 22),
-
-                    const Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 25,
-                      ),
-
-                      child: Text(
-                        'MENU',
-                        style: TextStyle(
-                          fontSize: 10,
-                          letterSpacing: 1.5,
-                          color: Color(0xFF9BB0A5),
-                          fontWeight: FontWeight.bold,
                         ),
-                      ),
-                    ),
 
-                    const SizedBox(height: 12),
-
-                    menuItem(
-                      0,
-                      Icons.dashboard_outlined,
-                      'Dashboard',
-                    ),
-
-                    menuItem(
-                      1,
-                      Icons.point_of_sale_outlined,
-                      'Sales',
-                    ),
-
-                    menuItem(
-                      2,
-                      Icons.event_outlined,
-                      'Event',
-                    ),
-
-                    menuItem(
-                      3,
-                      Icons.inventory_2_outlined,
-                      'Stock',
-                    ),
-
-                    menuItem(
-                      4,
-                      Icons.shopping_bag_outlined,
-                      'Products',
-                    ),
-
-                    menuItem(
-                      5,
-                      Icons.bar_chart_outlined,
-                      'Reports',
-                    ),
-
-                    menuItem(
-                      6,
-                      Icons.more_horiz,
-                      'More',
-                    ),
-
-                    const Spacer(),
-
-                    const Divider(
-                      color: Color(0xFF526C61),
-                    ),
-
-                    const Padding(
-                      padding: EdgeInsets.all(20),
-
-                      child: Text(
-                        'HollyBiz Management System',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: Color(0xFF9BB0A5),
+                        const Divider(
+                          color: Color(0xFF526C61),
+                          height: 1,
                         ),
+
+                        const SizedBox(height: 15),
+
+                        menuItem(
+                          0,
+                          Icons.dashboard_outlined,
+                          'Dashboard',
+                        ),
+
+                        menuItem(
+                          1,
+                          Icons.point_of_sale_outlined,
+                          'Sales',
+                        ),
+
+                        menuItem(
+                          2,
+                          Icons.event_outlined,
+                          'Event',
+                        ),
+
+                        menuItem(
+                          3,
+                          Icons.inventory_2_outlined,
+                          'Stock',
+                        ),
+
+                        menuItem(
+                          4,
+                          Icons.shopping_bag_outlined,
+                          'Products',
+                        ),
+
+                        menuItem(
+                          5,
+                          Icons.bar_chart_outlined,
+                          'Reports',
+                        ),
+
+                        menuItem(
+                          6,
+                          Icons.more_horiz,
+                          'More',
+                        ),
+
+                        const Spacer(),
+
+                        const Divider(
+                          color: Color(0xFF526C61),
+                        ),
+
+                        const SizedBox(height: 10),
+                      ],
+                    ),
+                  ),
+
+                  MediaQuery(
+                    data: MediaQuery.of(context).copyWith(
+                      size: Size(
+                        contentWidth,
+                        constraints.maxHeight,
                       ),
                     ),
-                  ],
-                ),
+                    child: SizedBox(
+                      width: contentWidth,
+                      height: constraints.maxHeight,
+                      child: Navigator(
+                        key: ValueKey(selectedIndex),
+                        onGenerateRoute: (settings) {
+                          return MaterialPageRoute(
+                            builder: (context) => showContent(),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ],
               ),
-
-              Expanded(
-                child: showContent(),
-              ),
-            ],
+            ),
           );
         },
       ),
@@ -348,10 +298,8 @@ class BlankContentPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF7F8F6),
-
       appBar: AppBar(
         automaticallyImplyLeading: false,
-
         title: Text(
           title,
           style: const TextStyle(
@@ -360,7 +308,6 @@ class BlankContentPage extends StatelessWidget {
           ),
         ),
       ),
-
       body: const SizedBox.expand(),
     );
   }
