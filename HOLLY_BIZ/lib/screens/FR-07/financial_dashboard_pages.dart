@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../models/BusinessEvent.dart';
 import '../../models/FinancialSummary.dart';
 
@@ -14,7 +15,8 @@ class FinancialDashboardPages extends StatefulWidget {
   const FinancialDashboardPages({super.key});
 
   @override
-  State<FinancialDashboardPages> createState() => _FinancialDashboardPagesState();
+  State<FinancialDashboardPages> createState() =>
+      _FinancialDashboardPagesState();
 }
 
 class _FinancialDashboardPagesState extends State<FinancialDashboardPages> {
@@ -23,15 +25,13 @@ class _FinancialDashboardPagesState extends State<FinancialDashboardPages> {
 
   String _eventLabel(BusinessEvent event) {
     final title = event.name?.trim();
-    return(title == null || title.isEmpty) ? "Unnamed Event" : title;
+    return (title == null || title.isEmpty) ? "Unnamed Event" : title;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text("Overview"),
-      ),
+      appBar: AppBar(title: Text("Overview")),
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -60,7 +60,10 @@ class _FinancialDashboardPagesState extends State<FinancialDashboardPages> {
               child: Column(
                 children: [
                   Text("Total Revenue", style: TextStyle(fontSize: 16)),
-                  Text("RM 0.00", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+                  Text(
+                    "RM 0.00",
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+                  ),
                 ],
               ),
             ),
@@ -69,8 +72,11 @@ class _FinancialDashboardPagesState extends State<FinancialDashboardPages> {
               child: Column(
                 children: [
                   Text("Net Profit", style: TextStyle(fontSize: 16)),
-                  Text("RM 0.00", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
-                  Text("Net Profit Margin")
+                  Text(
+                    "RM 0.00",
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+                  ),
+                  Text("Net Profit Margin"),
                 ],
               ),
             ),
@@ -79,8 +85,11 @@ class _FinancialDashboardPagesState extends State<FinancialDashboardPages> {
               child: Column(
                 children: [
                   Text("Products Sold", style: TextStyle(fontSize: 16)),
-                  Text("0", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
-                  Text("Across the Selected Events")
+                  Text(
+                    "0",
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+                  ),
+                  Text("Across the Selected Events"),
                 ],
               ),
             ),
@@ -88,17 +97,19 @@ class _FinancialDashboardPagesState extends State<FinancialDashboardPages> {
               child: Column(
                 children: [
                   Text("Operating Expenses", style: TextStyle(fontSize: 16)),
-                  Text("RM 0.00", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+                  Text(
+                    "RM 0.00",
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+                  ),
                 ],
               ),
             ),
             Card(
               // Bar chart
-            )
+            ),
           ],
         ),
       ),
     );
   }
 }
-

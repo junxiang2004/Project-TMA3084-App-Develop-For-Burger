@@ -3,10 +3,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../models/FinancialSummary.dart';
 
 class FinancialSummaryService {
-  FinancialSummaryService({FirebaseFirestore? db}) : _db = db ?? FirebaseFirestore.instance;
-  
+  FinancialSummaryService({FirebaseFirestore? db})
+    : _db = db ?? FirebaseFirestore.instance;
+
   final FirebaseFirestore _db;
-  
+
   CollectionReference get _summaries => _db.collection("financialSummaries");
 
   Stream<FinancialSummary?> getSummary(String eventId) {
@@ -14,8 +15,8 @@ class FinancialSummaryService {
       if (!doc.exists) return null;
 
       return FinancialSummary.fromMap(
-          eventId,
-          doc.data() as Map<String, dynamic>
+        eventId,
+        doc.data() as Map<String, dynamic>,
       );
     });
   }
@@ -25,9 +26,8 @@ class FinancialSummaryService {
       throw Exception('Event ID is required');
     }
 
-    await _summaries.doc(summary.eventId).set(
-      summary.toMap(),
-      SetOptions(merge: true),
-    );
+    await _summaries
+        .doc(summary.eventId)
+        .set(summary.toMap(), SetOptions(merge: true));
   }
 }

@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-enum EventStatus {Open, Closed}
+enum EventStatus { Open, Closed }
 
 class BusinessEvent {
   String? id;
@@ -18,7 +18,7 @@ class BusinessEvent {
     this.startDate,
     this.endDate,
     this.status,
-    this.closedAt
+    this.closedAt,
   });
 
   @override
@@ -33,7 +33,7 @@ class BusinessEvent {
       "startDate": startDate == null ? null : Timestamp.fromDate(startDate!),
       "endDate": endDate == null ? null : Timestamp.fromDate(endDate!),
       "status": status?.name,
-      "closedAt": closedAt == null ? null : Timestamp.fromDate(closedAt!)
+      "closedAt": closedAt == null ? null : Timestamp.fromDate(closedAt!),
     };
   }
 
@@ -44,8 +44,11 @@ class BusinessEvent {
       location: map["location"],
       startDate: (map["startDate"] as Timestamp?)?.toDate(),
       endDate: (map['endDate'] as Timestamp?)?.toDate(),
-      status: EventStatus.values.firstWhere((e) => e.name == map["status"], orElse: () => EventStatus.Open),
-      closedAt: (map['closedAt'] as Timestamp?)?.toDate()
+      status: EventStatus.values.firstWhere(
+        (e) => e.name == map["status"],
+        orElse: () => EventStatus.Open,
+      ),
+      closedAt: (map['closedAt'] as Timestamp?)?.toDate(),
     );
   }
 }

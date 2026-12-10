@@ -3,7 +3,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../models/BusinessEvent.dart';
 
 class BusinessEventService {
-  BusinessEventService({FirebaseFirestore? db}) : _db = db ?? FirebaseFirestore.instance;
+  BusinessEventService({FirebaseFirestore? db})
+    : _db = db ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _db;
 
@@ -13,8 +14,8 @@ class BusinessEventService {
     return _events.snapshots().map((snapshot) {
       return snapshot.docs.map((doc) {
         return BusinessEvent.fromMap(
-            doc.id,
-            doc.data() as Map<String, dynamic>
+          doc.id,
+          doc.data() as Map<String, dynamic>,
         );
       }).toList();
     });

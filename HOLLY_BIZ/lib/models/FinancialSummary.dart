@@ -1,4 +1,5 @@
 import 'FinancialEntry.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class FinancialSummary {
@@ -15,7 +16,7 @@ class FinancialSummary {
     this.additionalIncomeCents,
     this.operatingExpenseCents,
     this.cogsCents,
-    this.receiptCount
+    this.receiptCount,
   });
 
   @override
@@ -26,7 +27,8 @@ class FinancialSummary {
   int entriesAdditionalIncomeCents(List<FinancialEntry> entries) {
     int total = 0;
     for (final entry in entries) {
-      if (entry.eventId == eventId && entry.type == EntryType.additionalIncome) {
+      if (entry.eventId == eventId &&
+          entry.type == EntryType.additionalIncome) {
         total += entry.amountCents ?? 0;
       }
     }
@@ -36,18 +38,29 @@ class FinancialSummary {
   int entriesOperatingExpenseCents(List<FinancialEntry> entries) {
     int total = 0;
     for (final entry in entries) {
-      if (entry.eventId == eventId && entry.type == EntryType.operatingExpense) {
+      if (entry.eventId == eventId &&
+          entry.type == EntryType.operatingExpense) {
         total += entry.amountCents ?? 0;
       }
     }
     return total;
   }
 
-  int totalIncomeCents(int saleIncome, int additionalIncome, {List<FinancialEntry> entries = const []}) {
-    return saleIncome + additionalIncome + entriesAdditionalIncomeCents(entries);
+  int totalIncomeCents(
+    int saleIncome,
+    int additionalIncome, {
+    List<FinancialEntry> entries = const [],
+  }) {
+    return saleIncome +
+        additionalIncome +
+        entriesAdditionalIncomeCents(entries);
   }
 
-  int totalExpensesCents(int cogs, int operatingExpense, {List<FinancialEntry> entries = const []}) {
+  int totalExpensesCents(
+    int cogs,
+    int operatingExpense, {
+    List<FinancialEntry> entries = const [],
+  }) {
     return cogs + operatingExpense + entriesOperatingExpenseCents(entries);
   }
 
@@ -65,8 +78,7 @@ class FinancialSummary {
     };
   }
 
-  factory FinancialSummary.fromMap(
-      String eventId, Map<String, dynamic> map) {
+  factory FinancialSummary.fromMap(String eventId, Map<String, dynamic> map) {
     return FinancialSummary(
       eventId: eventId,
       salesRevenueCents: map['salesRevenueCents'],

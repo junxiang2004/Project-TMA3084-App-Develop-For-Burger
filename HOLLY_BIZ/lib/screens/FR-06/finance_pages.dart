@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../services/BusinessEventService.dart';
 import '../../services/FinancialEntryService.dart';
 import '../../services/FinancialSummaryService.dart';
@@ -23,7 +24,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
   BusinessEvent? selectedEvent;
   String _eventLabel(BusinessEvent event) {
     final title = event.name?.trim();
-    return(title == null || title.isEmpty) ? "Unnamed Event" : title;
+    return (title == null || title.isEmpty) ? "Unnamed Event" : title;
   }
 
   String _formatRMFromCents(int cents) {
@@ -32,8 +33,8 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
     final ringgit = absCents ~/ 100;
     final sen = (absCents % 100).toString().padLeft(2, '0');
     final formattedRinggit = ringgit.toString().replaceAllMapped(
-        RegExp(r'\B(?=(\d{3})+(?!\d))'),
-        (match) => ','
+      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+      (match) => ',',
     );
 
     return '${isNegative ? '-' : ''}RM $formattedRinggit.$sen';
@@ -42,28 +43,20 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Event Finances'),
-      ),
+      appBar: AppBar(title: const Text('Event Finances')),
 
       body: StreamBuilder<List<BusinessEvent>>(
         stream: eventService.getEvents(),
         builder: (context, eventSnapshot) {
           if (eventSnapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+            return const Center(child: CircularProgressIndicator());
           }
           if (eventSnapshot.hasError) {
-            return Center(
-              child: Text("Error: ${eventSnapshot.error}"),
-            );
+            return Center(child: Text("Error: ${eventSnapshot.error}"));
           }
           final events = eventSnapshot.data ?? [];
           if (events.isEmpty) {
-            return const Center(
-              child: Text("No Events available"),
-            );
+            return const Center(child: Text("No Events available"));
           }
 
           BusinessEvent? currentEvent;
@@ -75,7 +68,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
             }
           }
 
-          currentEvent  ??= events.first;
+          currentEvent ??= events.first;
 
           return SingleChildScrollView(
             child: Column(
@@ -86,10 +79,11 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => const FinancialDashboardPages())
+                        builder: (context) => const FinancialDashboardPages(),
+                      ),
                     );
                   },
-                  child: Text("+ New Event")
+                  child: Text("+ New Event"),
                 ),
                 SizedBox(height: 15),
                 Text("Event"),
@@ -106,7 +100,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                     setState(() {
                       selectedEvent = value;
                     });
-                  }
+                  },
                 ),
                 StreamBuilder(
                   stream: summaryService.getSummary(currentEvent.id!),
@@ -117,9 +111,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                     }
 
                     if (summarySnapshot.hasError) {
-                      return Text(
-                        "Summary Error: ${summarySnapshot.error}",
-                      );
+                      return Text("Summary Error: ${summarySnapshot.error}");
                     }
 
                     final summary = summarySnapshot.data;
@@ -138,13 +130,29 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                         }
 
                         if (entrySnapshot.hasError) {
-                          return Text(
-                            "Entry Error: ${entrySnapshot.error}",
-                          );
+                          return Text("Entry Error: ${entrySnapshot.error}");
                         }
                         final entries = entrySnapshot.data ?? [];
-                        final entryIncome = entries.where((entry) => entry.type == EntryType.additionalIncome).fold<int>(0,(total, entry) => total + (entry.amountCents ?? 0));
-                        final entryExpenses = entries.where((entry) => entry.type == EntryType.operatingExpense).fold<int>(0,(total, entry) => total + (entry.amountCents ?? 0));
+                        final entryIncome = entries
+                            .where(
+                              (entry) =>
+                                  entry.type == EntryType.additionalIncome,
+                            )
+                            .fold<int>(
+                              0,
+                              (total, entry) =>
+                                  total + (entry.amountCents ?? 0),
+                            );
+                        final entryExpenses = entries
+                            .where(
+                              (entry) =>
+                                  entry.type == EntryType.operatingExpense,
+                            )
+                            .fold<int>(
+                              0,
+                              (total, entry) =>
+                                  total + (entry.amountCents ?? 0),
+                            );
 
                         final totalAdditional = additional + entryIncome;
                         final totalOperating = baseOperating + entryExpenses;
@@ -162,7 +170,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text("Income"),
-                                Text(_formatRMFromCents(totalIncome))
+                                Text(_formatRMFromCents(totalIncome)),
                               ],
                             ),
                             SizedBox(height: 10),
@@ -170,7 +178,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text("Ingredients used"),
-                                Text(_formatRMFromCents(cogs))
+                                Text(_formatRMFromCents(cogs)),
                               ],
                             ),
                             SizedBox(height: 10),
@@ -178,56 +186,65 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text("Operating expenses"),
-                                Text(_formatRMFromCents(totalExpenses))
+                                Text(_formatRMFromCents(totalExpenses)),
                               ],
                             ),
                           ],
                         );
-                      }
+                      },
                     );
-                  }
+                  },
                 ),
                 SizedBox(height: 15),
                 ElevatedButton(
-                    onPressed: () {
-                      addEntry(currentEvent!);
-                    },
-                    child: Text("+ Add Entry")
+                  onPressed: () {
+                    addEntry(currentEvent!);
+                  },
+                  child: Text("+ Add Entry"),
                 ),
                 TextButton(
-                    onPressed: () async {
-                      await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (context) => EventEntriesPage(eventId: currentEvent!.id))
-                      );
-                      if (!mounted) return;
-                      setState(() {});
-                    },
-                    child: Text("View All Entries >")
+                  onPressed: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            EventEntriesPage(eventId: currentEvent!.id),
+                      ),
+                    );
+                    if (!mounted) return;
+                    setState(() {});
+                  },
+                  child: Text("View All Entries >"),
                 ),
                 TextButton(
-                    onPressed: () {
-                      Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (context) => const FinancialDashboardPages())
-                      );
-                    },
-                    child: Text("Close Event")
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const FinancialDashboardPages(),
+                      ),
+                    );
+                  },
+                  child: Text("Close Event"),
                 ),
 
                 TextButton(
-                  onPressed: () async{
+                  onPressed: () async {
                     final baseEvent = currentEvent;
                     if (baseEvent?.id == null) return;
-                    final availableEvents = events.where((event) => event.id != baseEvent!.id).toList();
+                    final availableEvents = events
+                        .where((event) => event.id != baseEvent!.id)
+                        .toList();
                     if (availableEvents.isEmpty) {
                       if (!mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text("No other events available to compare."))
+                        const SnackBar(
+                          content: Text(
+                            "No other events available to compare.",
+                          ),
+                        ),
                       );
-                      return ;
+                      return;
                     }
                     BusinessEvent? eventToCompare = availableEvents.first;
 
@@ -242,69 +259,82 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text("Base Event: ${_eventLabel(baseEvent!)}"),
+                                  Text(
+                                    "Base Event: ${_eventLabel(baseEvent!)}",
+                                  ),
                                   SizedBox(height: 15),
                                   DropdownButtonFormField<BusinessEvent>(
-                                      initialValue: eventToCompare,
-                                      isExpanded: true,
-                                      decoration: const InputDecoration(
-                                          labelText: "Select Event To Compare",
-                                          border: OutlineInputBorder()
-                                      ),
-                                      items: availableEvents.map((event) {
-                                        return DropdownMenuItem<BusinessEvent>(
-                                          value: event,
-                                          child: Text(_eventLabel(event), overflow: TextOverflow.ellipsis,),
-                                        );
-                                      }).toList(),
-                                      onChanged: (BusinessEvent? value) {
-                                        setDialogState(() {
-                                          eventToCompare = value;
-                                        });
-                                      }
+                                    initialValue: eventToCompare,
+                                    isExpanded: true,
+                                    decoration: const InputDecoration(
+                                      labelText: "Select Event To Compare",
+                                      border: OutlineInputBorder(),
+                                    ),
+                                    items: availableEvents.map((event) {
+                                      return DropdownMenuItem<BusinessEvent>(
+                                        value: event,
+                                        child: Text(
+                                          _eventLabel(event),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      );
+                                    }).toList(),
+                                    onChanged: (BusinessEvent? value) {
+                                      setDialogState(() {
+                                        eventToCompare = value;
+                                      });
+                                    },
                                   ),
                                 ],
                               ),
                               actions: [
                                 TextButton(
-                                    onPressed: () => Navigator.pop(dialogContext),
-                                    child: const Text("Cancel")
+                                  onPressed: () => Navigator.pop(dialogContext),
+                                  child: const Text("Cancel"),
                                 ),
                                 ElevatedButton(
-                                    onPressed: eventToCompare == null ? null : () => Navigator.pop(dialogContext, eventToCompare),
-                                    child: const Text("Confirm")
-                                )
+                                  onPressed: eventToCompare == null
+                                      ? null
+                                      : () => Navigator.pop(
+                                          dialogContext,
+                                          eventToCompare,
+                                        ),
+                                  child: const Text("Confirm"),
+                                ),
                               ],
                             );
-                          }
+                          },
                         );
-                      }
-                  );
-                  if (confirmedEvent != null && mounted) {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => FinancialRecordsPage(eventId: baseEvent!.id, compareEventId: confirmedEvent.id))
+                      },
                     );
-                  }
+                    if (confirmedEvent != null && mounted) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => FinancialRecordsPage(
+                            eventId: baseEvent!.id,
+                            compareEventId: confirmedEvent.id,
+                          ),
+                        ),
+                      );
+                    }
                   },
-                  child: Text("Compare Event")
+                  child: Text("Compare Event"),
                 ),
               ],
             ),
           );
         },
-      )
+      ),
     );
   }
 
-  Future<void> addEntry(BusinessEvent event) async{
+  Future<void> addEntry(BusinessEvent event) async {
     final eventId = event.id;
     if (eventId == null || eventId.isEmpty) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("No Event Selected"))
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text("No Event Selected")));
       return;
     }
 
@@ -316,115 +346,131 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
 
     try {
       final bool? created = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) {
-            return StatefulBuilder(
-                builder: (context, setDialogState) {
-                  return AlertDialog(
-                    title: const Text("Add Financial Entry"),
-                    content: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          TextField(
-                            controller: labelController,
-                            enabled: !isSaving,
-                            decoration: const InputDecoration(
-                                labelText: "Label"
-                            ),
+        context: context,
+        builder: (dialogContext) {
+          return StatefulBuilder(
+            builder: (context, setDialogState) {
+              return AlertDialog(
+                title: const Text("Add Financial Entry"),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextField(
+                        controller: labelController,
+                        enabled: !isSaving,
+                        decoration: const InputDecoration(labelText: "Label"),
+                      ),
+                      SizedBox(height: 15),
+                      DropdownButtonFormField<EntryType>(
+                        initialValue: selectedType,
+                        decoration: const InputDecoration(
+                          labelText: "Entry Type",
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: EntryType.additionalIncome,
+                            child: Text("Additional Income"),
                           ),
-                          SizedBox(height: 15),
-                          DropdownButtonFormField<EntryType>(
-                              initialValue: selectedType,
-                              decoration: const InputDecoration(labelText: "Entry Type"),
-                              items: const [
-                                DropdownMenuItem(
-                                    value: EntryType.additionalIncome,
-                                    child: Text("Additional Income")
-                                ),
-                                DropdownMenuItem(
-                                  value: EntryType.operatingExpense,
-                                  child: Text("Operating Expense"),
-                                )
-                              ],
-                              onChanged: isSaving ? null : (EntryType? value) {
+                          DropdownMenuItem(
+                            value: EntryType.operatingExpense,
+                            child: Text("Operating Expense"),
+                          ),
+                        ],
+                        onChanged: isSaving
+                            ? null
+                            : (EntryType? value) {
                                 if (value != null) {
                                   setState(() {
                                     selectedType = value;
                                   });
                                 }
-                              }
-                          ),
-                          SizedBox(height: 15),
-                          TextField(
-                            controller: amountController,
-                            enabled: !isSaving,
-                            decoration: InputDecoration(
-                                labelText: "Amount (RM)",
-                                errorText: errorText
-                            ),
-                          )
-                        ],
+                              },
                       ),
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: isSaving ? null : () => Navigator.pop(dialogContext, false),
-                        child: const Text("Cancel"),
+                      SizedBox(height: 15),
+                      TextField(
+                        controller: amountController,
+                        enabled: !isSaving,
+                        decoration: InputDecoration(
+                          labelText: "Amount (RM)",
+                          errorText: errorText,
+                        ),
                       ),
-                      ElevatedButton(
-                        onPressed: isSaving ? null : () async {
-                          final parseRm = double.tryParse(amountController.text.trim());
-                          if (parseRm == null || parseRm <= 0) {
+                    ],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: isSaving
+                        ? null
+                        : () => Navigator.pop(dialogContext, false),
+                    child: const Text("Cancel"),
+                  ),
+                  ElevatedButton(
+                    onPressed: isSaving
+                        ? null
+                        : () async {
+                            final parseRm = double.tryParse(
+                              amountController.text.trim(),
+                            );
+                            if (parseRm == null || parseRm <= 0) {
+                              setDialogState(() {
+                                errorText =
+                                    "Enter a Valid Amount Greater than 0";
+                              });
+                              return;
+                            }
+
                             setDialogState(() {
-                              errorText = "Enter a Valid Amount Greater than 0";
+                              errorText = null;
+                              isSaving = true;
                             });
-                            return;
-                          }
 
-                          setDialogState(() {
-                            errorText = null;
-                            isSaving = true;
-                          });
+                            final amountCents = (parseRm * 100).round();
+                            final trimmedLabel = labelController.text.trim();
 
-                          final amountCents = (parseRm * 100).round();
-                          final trimmedLabel = labelController.text.trim();
-
-                          final newEntry = FinancialEntry(
+                            final newEntry = FinancialEntry(
                               id: "Entry-${DateTime.now().millisecondsSinceEpoch}",
                               eventId: eventId,
                               type: selectedType,
-                              label: trimmedLabel.isEmpty ? "Untitled Entry" : trimmedLabel,
+                              label: trimmedLabel.isEmpty
+                                  ? "Untitled Entry"
+                                  : trimmedLabel,
                               amountCents: amountCents,
-                              occurredAt: DateTime.now()
-                          );
+                              occurredAt: DateTime.now(),
+                            );
 
-                          try {
-                            await entryService.addEntry(newEntry);
-                            if (dialogContext.mounted) {
-                              Navigator.pop(dialogContext, true);
+                            try {
+                              await entryService.addEntry(newEntry);
+                              if (dialogContext.mounted) {
+                                Navigator.pop(dialogContext, true);
+                              }
+                            } catch (e) {
+                              if (dialogContext.mounted) {
+                                setDialogState(() {
+                                  isSaving = false;
+                                  errorText = "Failed to save entry: $e";
+                                });
+                              }
                             }
-                          } catch (e) {
-                            if (dialogContext.mounted) {
-                              setDialogState(() {
-                                isSaving = false;
-                                errorText = "Failed to save entry: $e";
-                              });
-                            }
-                          }
-                        },
-                        child: isSaving ? const SizedBox(width:18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Text("Save"),
-                      )
-                    ],
-                  );
-                }
-            );
-          }
+                          },
+                    child: isSaving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text("Save"),
+                  ),
+                ],
+              );
+            },
+          );
+        },
       );
       if (created == true && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Entry added"))
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text("Entry added")));
       }
     } finally {
       labelController.dispose();
@@ -436,10 +482,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
 class EventEntriesPage extends StatefulWidget {
   final String? eventId;
 
-  const EventEntriesPage({
-    super.key,
-    this.eventId
-  });
+  const EventEntriesPage({super.key, this.eventId});
 
   @override
   State<EventEntriesPage> createState() => _EventEntriesPageState();
@@ -469,8 +512,8 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
     final ringgit = absCents ~/ 100;
     final sen = (absCents % 100).toString().padLeft(2, '0');
     final formattedRinggit = ringgit.toString().replaceAllMapped(
-        RegExp(r'\B(?=(\d{3})+(?!\d))'),
-            (match) => ','
+      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+      (match) => ',',
     );
     return '${isNegative ? '-' : ''}RM $formattedRinggit.$sen';
   }
@@ -487,153 +530,208 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
     final eventId = widget.eventId;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("All Entries"),
-      ),
-      floatingActionButton: eventId == null ? null : FloatingActionButton(
-        onPressed: () {
-          addEntry();
-        },
-        tooltip: "Add Entry",
-        child: const Icon(Icons.add),
-      ),
+      appBar: AppBar(title: const Text("All Entries")),
+      floatingActionButton: eventId == null
+          ? null
+          : FloatingActionButton(
+              onPressed: () {
+                addEntry();
+              },
+              tooltip: "Add Entry",
+              child: const Icon(Icons.add),
+            ),
 
-      body: eventId == null ? const Center(child: Text("No Event Selected")) : StreamBuilder<List<BusinessEvent>>(
-        stream: eventService.getEvents(),
-        builder: (context, eventSnapshot) {
-          BusinessEvent? event;
-          if (eventSnapshot.hasData) {
-            for (final item in eventSnapshot.data!) {
-              if (item.id == eventId) {
-                event = item;
-                break;
-              }
-            }
-          }
-          return StreamBuilder<List<FinancialEntry>>(
-            stream: entryService.getEntries(eventId),
-            builder: (context, entrySnapshot) {
-              if (entrySnapshot.connectionState ==
-                  ConnectionState.waiting) {
-                return const Center(
-                  child: CircularProgressIndicator(),
-                );
-              }
+      body: eventId == null
+          ? const Center(child: Text("No Event Selected"))
+          : StreamBuilder<List<BusinessEvent>>(
+              stream: eventService.getEvents(),
+              builder: (context, eventSnapshot) {
+                BusinessEvent? event;
+                if (eventSnapshot.hasData) {
+                  for (final item in eventSnapshot.data!) {
+                    if (item.id == eventId) {
+                      event = item;
+                      break;
+                    }
+                  }
+                }
+                return StreamBuilder<List<FinancialEntry>>(
+                  stream: entryService.getEntries(eventId),
+                  builder: (context, entrySnapshot) {
+                    if (entrySnapshot.connectionState ==
+                        ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
 
-              if (entrySnapshot.hasError) {
-                return Center(
-                  child: Text("Error: ${entrySnapshot.error}"),
-                );
-              }
-              final entries = entrySnapshot.data ?? [];
+                    if (entrySnapshot.hasError) {
+                      return Center(
+                        child: Text("Error: ${entrySnapshot.error}"),
+                      );
+                    }
+                    final entries = entrySnapshot.data ?? [];
 
-              return SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(_eventLabel(event)),
-                    SizedBox(height: 15),
-                    if(entries.isEmpty)
-                      const Text("No entries found for this event.")
-                    else
-                      ListView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: entries.length,
-                        itemBuilder: (context, index) {
-                          final entry = entries[index];
-                          final isIncome = entry.type == EntryType.additionalIncome;
-                          final amountText = _formatRMFromCents(entry.amountCents ?? 0);
-                          final dateText = _formatDate(entry.occurredAt);
-                          final subtitleParts = [_entryTypeLabel(entry.type), if (dateText.isNotEmpty) dateText];
+                    return SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_eventLabel(event)),
+                          SizedBox(height: 15),
+                          if (entries.isEmpty)
+                            const Text("No entries found for this event.")
+                          else
+                            ListView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: entries.length,
+                              itemBuilder: (context, index) {
+                                final entry = entries[index];
+                                final isIncome =
+                                    entry.type == EntryType.additionalIncome;
+                                final amountText = _formatRMFromCents(
+                                  entry.amountCents ?? 0,
+                                );
+                                final dateText = _formatDate(entry.occurredAt);
+                                final subtitleParts = [
+                                  _entryTypeLabel(entry.type),
+                                  if (dateText.isNotEmpty) dateText,
+                                ];
 
-                          return ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(entry.label?.trim().isNotEmpty == true ? entry.label!.trim() : "Untitled Entry"),
-                            subtitle: Text(subtitleParts.join(" • ")),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(isIncome ? "+ $amountText" : "- $amountText", style: TextStyle(color: isIncome ? Colors.green : Colors.red, fontWeight: FontWeight.w600)),
-                                Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    IconButton(
-                                      icon: const Icon(Icons.edit, color: Colors.green, size: 18),
-                                      tooltip: "Edit",
-                                      visualDensity: VisualDensity.compact,
-                                      padding: EdgeInsets.zero,
-                                      constraints: const BoxConstraints(minWidth: 32, minHeight: 28),
-                                      onPressed: () async {
-                                        final editedEntry = await _editEntry(
-                                            context,
-                                            id: entry.id,
-                                            eventId: entry.eventId ?? widget.eventId,
-                                            type: entry.type,
-                                            label: entry.label,
-                                            amountCents: entry.amountCents,
-                                            occurredAt: entry.occurredAt
-                                        );
+                                return ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text(
+                                    entry.label?.trim().isNotEmpty == true
+                                        ? entry.label!.trim()
+                                        : "Untitled Entry",
+                                  ),
+                                  subtitle: Text(subtitleParts.join(" • ")),
+                                  trailing: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        isIncome
+                                            ? "+ $amountText"
+                                            : "- $amountText",
+                                        style: TextStyle(
+                                          color: isIncome
+                                              ? Colors.green
+                                              : Colors.red,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          IconButton(
+                                            icon: const Icon(
+                                              Icons.edit,
+                                              color: Colors.green,
+                                              size: 18,
+                                            ),
+                                            tooltip: "Edit",
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(
+                                              minWidth: 32,
+                                              minHeight: 28,
+                                            ),
+                                            onPressed: () async {
+                                              final editedEntry =
+                                                  await _editEntry(
+                                                    context,
+                                                    id: entry.id,
+                                                    eventId:
+                                                        entry.eventId ??
+                                                        widget.eventId,
+                                                    type: entry.type,
+                                                    label: entry.label,
+                                                    amountCents:
+                                                        entry.amountCents,
+                                                    occurredAt:
+                                                        entry.occurredAt,
+                                                  );
 
-                                        if (editedEntry == null || !context.mounted) return;
+                                              if (editedEntry == null ||
+                                                  !context.mounted)
+                                                return;
 
-                                        try {
-                                          await entryService.updateEntry(editedEntry);
-                                        } catch (e) {
-                                          if (!context.mounted) return;
-                                          ScaffoldMessenger.of(context).showSnackBar(
-                                            SnackBar(
-                                              content: Text("Failed to update Entry: $e")
-                                            )
-                                          );
-                                        }
-                                      },
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.delete, color: Colors.red, size: 18),
-                                      tooltip: "Delete",
-                                      visualDensity: VisualDensity.compact,
-                                      padding: EdgeInsets.zero,
-                                      constraints: const BoxConstraints(minWidth: 32, minHeight: 28),
-                                      onPressed: () async {
-                                        if (entry.id == null) return;
-                                        try {
-                                          await entryService.deleteEntry(eventId, entry.id!);
-                                        } catch (e) {
-                                          if (!context.mounted) return;
-                                          ScaffoldMessenger.of(context).showSnackBar(
-                                              SnackBar(
-                                                  content: Text("Failed to delete Entry: $e")
-                                              )
-                                          );
-                                        }
-
-                                      },
-                                    ),
-                                  ],
-                                )
-                              ],
+                                              try {
+                                                await entryService.updateEntry(
+                                                  editedEntry,
+                                                );
+                                              } catch (e) {
+                                                if (!context.mounted) return;
+                                                ScaffoldMessenger.of(
+                                                  context,
+                                                ).showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(
+                                                      "Failed to update Entry: $e",
+                                                    ),
+                                                  ),
+                                                );
+                                              }
+                                            },
+                                          ),
+                                          IconButton(
+                                            icon: const Icon(
+                                              Icons.delete,
+                                              color: Colors.red,
+                                              size: 18,
+                                            ),
+                                            tooltip: "Delete",
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(
+                                              minWidth: 32,
+                                              minHeight: 28,
+                                            ),
+                                            onPressed: () async {
+                                              if (entry.id == null) return;
+                                              try {
+                                                await entryService.deleteEntry(
+                                                  eventId,
+                                                  entry.id!,
+                                                );
+                                              } catch (e) {
+                                                if (!context.mounted) return;
+                                                ScaffoldMessenger.of(
+                                                  context,
+                                                ).showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(
+                                                      "Failed to delete Entry: $e",
+                                                    ),
+                                                  ),
+                                                );
+                                              }
+                                            },
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
                             ),
-                          );
-                        },
+                        ],
                       ),
-                  ],
-                ),
-              );
-            }
-          );
-        }
-      ),
+                    );
+                  },
+                );
+              },
+            ),
     );
   }
 
   Future<void> addEntry() async {
     final eventId = widget.eventId;
     if (widget.eventId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("No Event Selected"))
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text("No Event Selected")));
       return;
     }
 
@@ -644,108 +742,113 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
 
     try {
       final bool? created = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) {
-            return StatefulBuilder(
-                builder: (context, setDialogState) {
-                  return AlertDialog(
-                    title: const Text("Add Financial Entry"),
-                    content: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          TextField(
-                            controller: labelController,
-                            decoration: const InputDecoration(
-                              labelText: "Label",
-                            ),
+        context: context,
+        builder: (dialogContext) {
+          return StatefulBuilder(
+            builder: (context, setDialogState) {
+              return AlertDialog(
+                title: const Text("Add Financial Entry"),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextField(
+                        controller: labelController,
+                        decoration: const InputDecoration(labelText: "Label"),
+                      ),
+                      SizedBox(height: 15),
+                      DropdownButtonFormField<EntryType>(
+                        initialValue: selectedType,
+                        decoration: const InputDecoration(
+                          labelText: "Entry Type",
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: EntryType.additionalIncome,
+                            child: Text("Additional Income"),
                           ),
-                          SizedBox(height: 15),
-                          DropdownButtonFormField<EntryType>(
-                            initialValue: selectedType,
-                            decoration: const InputDecoration(labelText: "Entry Type"),
-                            items: const [
-                              DropdownMenuItem(
-                                value: EntryType.additionalIncome,
-                                child: Text("Additional Income"),
-                              ),
-                              DropdownMenuItem(
-                                value: EntryType.operatingExpense,
-                                child: Text("Operating Expense"),
-                              ),
-                            ],
-                            onChanged: (EntryType? value) {
-                              if (value != null) {
-                                setDialogState(() {
-                                  selectedType = value;
-                                });
-                              }
-                            },
+                          DropdownMenuItem(
+                            value: EntryType.operatingExpense,
+                            child: Text("Operating Expense"),
                           ),
-                          SizedBox(height: 15),
-                          TextField(
-                            controller: amountController,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: InputDecoration(
-                              labelText: "Amount (RM)",
-                              errorText: errorText,
-                            ),
-                          )
                         ],
-                      ),
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(dialogContext, false),
-                        child: const Text("Cancel")
-                      ),
-                      ElevatedButton(
-                        onPressed: () async {
-                          final parsedRM = double.tryParse(amountController.text.trim());
-                          if (parsedRM == null || parsedRM <= 0) {
+                        onChanged: (EntryType? value) {
+                          if (value != null) {
                             setDialogState(() {
-                              errorText = "Enter a valid amount greater than 0";
+                              selectedType = value;
                             });
-                            return;
-                          }
-
-                          final amountCents = (parsedRM * 100).round();
-                          final trimmedLabel = labelController.text.trim();
-
-                          final newEntry = FinancialEntry(
-                            id: "Entry-${DateTime.now().millisecondsSinceEpoch}",
-                            eventId: widget.eventId,
-                            type: selectedType,
-                            label: trimmedLabel.isEmpty ? "Untitled Entry" : trimmedLabel,
-                            amountCents: amountCents,
-                            occurredAt: DateTime.now(),
-                          );
-
-                          try {
-                            await entryService.addEntry(newEntry);
-                            if (dialogContext.mounted) {
-                              Navigator.pop(dialogContext, true);
-                            }
-                          } catch (e) {
-                            if (dialogContext.mounted) {
-                              setDialogState(() {
-                                errorText = "Failed to save entry: $e";
-                              });
-                            }
                           }
                         },
-                        child: const Text("Save")
-                      )
+                      ),
+                      SizedBox(height: 15),
+                      TextField(
+                        controller: amountController,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: "Amount (RM)",
+                          errorText: errorText,
+                        ),
+                      ),
                     ],
-                  );
-                }
-            );
-          }
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    child: const Text("Cancel"),
+                  ),
+                  ElevatedButton(
+                    onPressed: () async {
+                      final parsedRM = double.tryParse(
+                        amountController.text.trim(),
+                      );
+                      if (parsedRM == null || parsedRM <= 0) {
+                        setDialogState(() {
+                          errorText = "Enter a valid amount greater than 0";
+                        });
+                        return;
+                      }
+
+                      final amountCents = (parsedRM * 100).round();
+                      final trimmedLabel = labelController.text.trim();
+
+                      final newEntry = FinancialEntry(
+                        id: "Entry-${DateTime.now().millisecondsSinceEpoch}",
+                        eventId: widget.eventId,
+                        type: selectedType,
+                        label: trimmedLabel.isEmpty
+                            ? "Untitled Entry"
+                            : trimmedLabel,
+                        amountCents: amountCents,
+                        occurredAt: DateTime.now(),
+                      );
+
+                      try {
+                        await entryService.addEntry(newEntry);
+                        if (dialogContext.mounted) {
+                          Navigator.pop(dialogContext, true);
+                        }
+                      } catch (e) {
+                        if (dialogContext.mounted) {
+                          setDialogState(() {
+                            errorText = "Failed to save entry: $e";
+                          });
+                        }
+                      }
+                    },
+                    child: const Text("Save"),
+                  ),
+                ],
+              );
+            },
+          );
+        },
       );
       if (created == true && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Entry added")),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text("Entry added")));
       }
     } finally {
       labelController.dispose();
@@ -753,9 +856,19 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
     }
   }
 
-  Future<FinancialEntry?> _editEntry(BuildContext context, {String? id, String? eventId, EntryType? type, String? label, int? amountCents, DateTime? occurredAt}) {
+  Future<FinancialEntry?> _editEntry(
+    BuildContext context, {
+    String? id,
+    String? eventId,
+    EntryType? type,
+    String? label,
+    int? amountCents,
+    DateTime? occurredAt,
+  }) {
     final labelController = TextEditingController(text: label);
-    final amountText = amountCents != null ? (amountCents / 100).toString() : '';
+    final amountText = amountCents != null
+        ? (amountCents / 100).toString()
+        : '';
     final amountController = TextEditingController(text: amountText);
     EntryType? selectedType = type;
     DateTime selectedDate = occurredAt ?? DateTime.now();
@@ -807,7 +920,9 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
                     const SizedBox(height: 15),
                     DropdownButtonFormField<EntryType>(
                       initialValue: selectedType,
-                      decoration: const InputDecoration(labelText: 'Entry Type'),
+                      decoration: const InputDecoration(
+                        labelText: 'Entry Type',
+                      ),
                       items: const [
                         DropdownMenuItem(
                           value: EntryType.additionalIncome,
@@ -879,7 +994,7 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
                       type: selectedType,
                       label: trimmedLabel,
                       amountCents: amountCents,
-                      occurredAt: selectedDate
+                      occurredAt: selectedDate,
                     );
 
                     Navigator.of(dialogContext).pop(editedEntry);
