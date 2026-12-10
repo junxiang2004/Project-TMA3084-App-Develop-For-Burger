@@ -1,23 +1,21 @@
 import 'package:flutter/material.dart';
+
 import '../../shares/main_share.dart';
 
 class EventPage extends StatelessWidget {
   const EventPage({super.key});
 
   Future<void> openEventForm(
-      BuildContext context, {
-        BusinessEvent? event,
-      }) async {
+    BuildContext context, {
+    BusinessEvent? event,
+  }) async {
     await showDialog(
       context: context,
       builder: (context) => EventFormDialog(event: event),
     );
   }
 
-  Future<void> deleteEvent(
-      BuildContext context,
-      BusinessEvent event,
-      ) async {
+  Future<void> deleteEvent(BuildContext context, BusinessEvent event) async {
     if (event.id == null) return;
 
     bool? confirm = await showDialog<bool>(
@@ -31,9 +29,7 @@ class EventPage extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.red,
-            ),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Delete'),
           ),
@@ -49,16 +45,13 @@ class EventPage extends StatelessWidget {
       if (!context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Event deleted successfully'),
-        ),
+        const SnackBar(content: Text('Event deleted successfully')),
       );
     } catch (e) {
       if (!context.mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
@@ -69,12 +62,9 @@ class EventPage extends StatelessWidget {
     return AnimatedBuilder(
       animation: appStore,
       builder: (context, child) {
-        List<BusinessEvent> events =
-        List<BusinessEvent>.from(appStore.events);
+        List<BusinessEvent> events = List<BusinessEvent>.from(appStore.events);
 
-        events.sort(
-              (a, b) => a.startDate.compareTo(b.startDate),
-        );
+        events.sort((a, b) => a.startDate.compareTo(b.startDate));
 
         return Scaffold(
           backgroundColor: const Color(0xFFF7F8F6),
@@ -87,10 +77,7 @@ class EventPage extends StatelessWidget {
                 if (isPhone) ...[
                   const Text(
                     'Your Events',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 14),
                   SizedBox(
@@ -130,34 +117,34 @@ class EventPage extends StatelessWidget {
                 Expanded(
                   child: events.isEmpty
                       ? Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(22),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Text(
-                      'No events yet. Create your first event.',
-                      style: TextStyle(color: Colors.grey),
-                    ),
-                  )
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(22),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Text(
+                            'No events yet. Create your first event.',
+                            style: TextStyle(color: Colors.grey),
+                          ),
+                        )
                       : ListView.builder(
-                    itemCount: events.length,
-                    itemBuilder: (context, index) {
-                      BusinessEvent event = events[index];
+                          itemCount: events.length,
+                          itemBuilder: (context, index) {
+                            BusinessEvent event = events[index];
 
-                      return EventCard(
-                        event: event,
-                        isPhone: isPhone,
-                        onEdit: () {
-                          openEventForm(context, event: event);
-                        },
-                        onDelete: () {
-                          deleteEvent(context, event);
-                        },
-                      );
-                    },
-                  ),
+                            return EventCard(
+                              event: event,
+                              isPhone: isPhone,
+                              onEdit: () {
+                                openEventForm(context, event: event);
+                              },
+                              onDelete: () {
+                                deleteEvent(context, event);
+                              },
+                            );
+                          },
+                        ),
                 ),
               ],
             ),
@@ -192,107 +179,95 @@ class EventCard extends StatelessWidget {
         padding: EdgeInsets.all(isPhone ? 14 : 18),
         child: isPhone
             ? Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const CircleAvatar(
-                  backgroundColor: Color(0xFFE5EEE9),
-                  child: Icon(
-                    Icons.event,
-                    color: Color(0xFF285D4D),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    event.name,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text('Location: ${event.location ?? 'No location'}'),
-            const SizedBox(height: 5),
-            Text(
-              'Date: ${formatShortDate(event.startDate)} - '
-                  '${formatShortDate(event.endDate)}',
-            ),
-            const Divider(height: 22),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton.icon(
-                  onPressed: onEdit,
-                  icon: const Icon(Icons.edit, size: 18),
-                  label: const Text('Edit'),
-                ),
-                TextButton.icon(
-                  onPressed: onDelete,
-                  icon: const Icon(Icons.delete, size: 18),
-                  label: const Text('Delete'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: Colors.red,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        )
-            : Row(
-          children: [
-            const CircleAvatar(
-              backgroundColor: Color(0xFFE5EEE9),
-              child: Icon(
-                Icons.event,
-                color: Color(0xFF285D4D),
-              ),
-            ),
-            const SizedBox(width: 15),
-            Expanded(
-              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Row(
+                    children: [
+                      const CircleAvatar(
+                        backgroundColor: Color(0xFFE5EEE9),
+                        child: Icon(Icons.event, color: Color(0xFF285D4D)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          event.name,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text('Location: ${event.location ?? 'No location'}'),
+                  const SizedBox(height: 5),
                   Text(
-                    event.name,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                    'Date: ${formatShortDate(event.startDate)} - '
+                    '${formatShortDate(event.endDate)}',
+                  ),
+                  const Divider(height: 22),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton.icon(
+                        onPressed: onEdit,
+                        icon: const Icon(Icons.edit, size: 18),
+                        label: const Text('Edit'),
+                      ),
+                      TextButton.icon(
+                        onPressed: onDelete,
+                        icon: const Icon(Icons.delete, size: 18),
+                        label: const Text('Delete'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.red,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  const CircleAvatar(
+                    backgroundColor: Color(0xFFE5EEE9),
+                    child: Icon(Icons.event, color: Color(0xFF285D4D)),
+                  ),
+                  const SizedBox(width: 15),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          event.name,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(event.location ?? 'No location'),
+                        const SizedBox(height: 3),
+                        Text(
+                          '${formatShortDate(event.startDate)} - '
+                          '${formatShortDate(event.endDate)}',
+                          style: const TextStyle(color: Colors.grey),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 5),
-                  Text(event.location ?? 'No location'),
-                  const SizedBox(height: 3),
-                  Text(
-                    '${formatShortDate(event.startDate)} - '
-                        '${formatShortDate(event.endDate)}',
-                    style: const TextStyle(color: Colors.grey),
+                  IconButton(
+                    onPressed: onEdit,
+                    tooltip: 'Edit Event',
+                    icon: const Icon(Icons.edit_outlined, color: Colors.blue),
+                  ),
+                  IconButton(
+                    onPressed: onDelete,
+                    tooltip: 'Delete Event',
+                    icon: const Icon(Icons.delete_outline, color: Colors.red),
                   ),
                 ],
               ),
-            ),
-            IconButton(
-              onPressed: onEdit,
-              tooltip: 'Edit Event',
-              icon: const Icon(
-                Icons.edit_outlined,
-                color: Colors.blue,
-              ),
-            ),
-            IconButton(
-              onPressed: onDelete,
-              tooltip: 'Delete Event',
-              icon: const Icon(
-                Icons.delete_outline,
-                color: Colors.red,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -301,10 +276,7 @@ class EventCard extends StatelessWidget {
 class EventFormDialog extends StatefulWidget {
   final BusinessEvent? event;
 
-  const EventFormDialog({
-    super.key,
-    this.event,
-  });
+  const EventFormDialog({super.key, this.event});
 
   @override
   State<EventFormDialog> createState() => _EventFormDialogState();
@@ -325,8 +297,8 @@ class _EventFormDialogState extends State<EventFormDialog> {
     nameController.text = widget.event?.name ?? '';
     locationController.text = widget.event?.location ?? '';
     startDate = widget.event?.startDate ?? DateTime.now();
-    endDate = widget.event?.endDate ??
-        DateTime.now().add(const Duration(days: 2));
+    endDate =
+        widget.event?.endDate ?? DateTime.now().add(const Duration(days: 2));
   }
 
   @override
@@ -363,9 +335,7 @@ class _EventFormDialogState extends State<EventFormDialog> {
 
     if (endDate.isBefore(startDate)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('End date cannot be before start date'),
-        ),
+        const SnackBar(content: Text('End date cannot be before start date')),
       );
       return;
     }
@@ -396,9 +366,8 @@ class _EventFormDialogState extends State<EventFormDialog> {
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
@@ -494,9 +463,7 @@ class _EventFormDialogState extends State<EventFormDialog> {
                       style: FilledButton.styleFrom(
                         backgroundColor: const Color(0xFF285D4D),
                       ),
-                      child: Text(
-                        isEditing ? 'Save Changes' : 'Create Event',
-                      ),
+                      child: Text(isEditing ? 'Save Changes' : 'Create Event'),
                     ),
                   ),
                   SizedBox(

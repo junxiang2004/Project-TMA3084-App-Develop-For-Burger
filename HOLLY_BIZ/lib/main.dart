@@ -1,18 +1,15 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import 'firebase_option.dart';
 import 'shares/main_share.dart';
-import 'screan/FR03/sales.dart';
-import 'screan/FR07/event.dart';
+import 'screen/FR03/sales_pages.dart';
+import 'screen/FR07/event_pages.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   runApp(const HollyBizApp());
 }
@@ -27,9 +24,7 @@ class HollyBizApp extends StatelessWidget {
       title: 'HollyBiz',
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF285D4D),
-        ),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF285D4D)),
         scaffoldBackgroundColor: const Color(0xFFF7F8F6),
         appBarTheme: const AppBarTheme(
           backgroundColor: Colors.white,
@@ -46,8 +41,7 @@ class WebDashboardPage extends StatefulWidget {
   const WebDashboardPage({super.key});
 
   @override
-  State<WebDashboardPage> createState() =>
-      _WebDashboardPageState();
+  State<WebDashboardPage> createState() => _WebDashboardPageState();
 }
 
 class _WebDashboardPageState extends State<WebDashboardPage> {
@@ -72,18 +66,11 @@ class _WebDashboardPageState extends State<WebDashboardPage> {
     super.dispose();
   }
 
-  Widget menuItem(
-      int index,
-      IconData icon,
-      String title,
-      ) {
+  Widget menuItem(int index, IconData icon, String title) {
     bool selected = selectedIndex == index;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 6,
-        vertical: 4,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       child: Tooltip(
         message: title,
         child: InkWell(
@@ -98,17 +85,13 @@ class _WebDashboardPageState extends State<WebDashboardPage> {
             height: 46,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: selected
-                  ? const Color(0xFF376B58)
-                  : Colors.transparent,
+              color: selected ? const Color(0xFF376B58) : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(
               icon,
               size: 22,
-              color: selected
-                  ? Colors.white
-                  : const Color(0xFFD0DDD6),
+              color: selected ? Colors.white : const Color(0xFFD0DDD6),
             ),
           ),
         ),
@@ -119,9 +102,7 @@ class _WebDashboardPageState extends State<WebDashboardPage> {
   Widget showContent() {
     switch (selectedIndex) {
       case 0:
-        return const BlankContentPage(
-          title: 'Dashboard',
-        );
+        return const BlankContentPage(title: 'Dashboard');
 
       case 1:
         return const SalesPage();
@@ -130,29 +111,19 @@ class _WebDashboardPageState extends State<WebDashboardPage> {
         return const EventPage();
 
       case 3:
-        return const BlankContentPage(
-          title: 'Stock',
-        );
+        return const BlankContentPage(title: 'Stock');
 
       case 4:
-        return const BlankContentPage(
-          title: 'Products',
-        );
+        return const BlankContentPage(title: 'Products');
 
       case 5:
-        return const BlankContentPage(
-          title: 'Reports',
-        );
+        return const BlankContentPage(title: 'Reports');
 
       case 6:
-        return const BlankContentPage(
-          title: 'More',
-        );
+        return const BlankContentPage(title: 'More');
 
       default:
-        return const BlankContentPage(
-          title: 'Dashboard',
-        );
+        return const BlankContentPage(title: 'Dashboard');
     }
   }
 
@@ -196,60 +167,27 @@ class _WebDashboardPageState extends State<WebDashboardPage> {
                           ),
                         ),
 
-                        const Divider(
-                          color: Color(0xFF526C61),
-                          height: 1,
-                        ),
+                        const Divider(color: Color(0xFF526C61), height: 1),
 
                         const SizedBox(height: 15),
 
-                        menuItem(
-                          0,
-                          Icons.dashboard_outlined,
-                          'Dashboard',
-                        ),
+                        menuItem(0, Icons.dashboard_outlined, 'Dashboard'),
 
-                        menuItem(
-                          1,
-                          Icons.point_of_sale_outlined,
-                          'Sales',
-                        ),
+                        menuItem(1, Icons.point_of_sale_outlined, 'Sales'),
 
-                        menuItem(
-                          2,
-                          Icons.event_outlined,
-                          'Event',
-                        ),
+                        menuItem(2, Icons.event_outlined, 'Event'),
 
-                        menuItem(
-                          3,
-                          Icons.inventory_2_outlined,
-                          'Stock',
-                        ),
+                        menuItem(3, Icons.inventory_2_outlined, 'Stock'),
 
-                        menuItem(
-                          4,
-                          Icons.shopping_bag_outlined,
-                          'Products',
-                        ),
+                        menuItem(4, Icons.shopping_bag_outlined, 'Products'),
 
-                        menuItem(
-                          5,
-                          Icons.bar_chart_outlined,
-                          'Reports',
-                        ),
+                        menuItem(5, Icons.bar_chart_outlined, 'Reports'),
 
-                        menuItem(
-                          6,
-                          Icons.more_horiz,
-                          'More',
-                        ),
+                        menuItem(6, Icons.more_horiz, 'More'),
 
                         const Spacer(),
 
-                        const Divider(
-                          color: Color(0xFF526C61),
-                        ),
+                        const Divider(color: Color(0xFF526C61)),
 
                         const SizedBox(height: 10),
                       ],
@@ -257,12 +195,9 @@ class _WebDashboardPageState extends State<WebDashboardPage> {
                   ),
 
                   MediaQuery(
-                    data: MediaQuery.of(context).copyWith(
-                      size: Size(
-                        contentWidth,
-                        constraints.maxHeight,
-                      ),
-                    ),
+                    data: MediaQuery.of(
+                      context,
+                    ).copyWith(size: Size(contentWidth, constraints.maxHeight)),
                     child: SizedBox(
                       width: contentWidth,
                       height: constraints.maxHeight,
@@ -289,10 +224,7 @@ class _WebDashboardPageState extends State<WebDashboardPage> {
 class BlankContentPage extends StatelessWidget {
   final String title;
 
-  const BlankContentPage({
-    super.key,
-    required this.title,
-  });
+  const BlankContentPage({super.key, required this.title});
 
   @override
   Widget build(BuildContext context) {
@@ -302,10 +234,7 @@ class BlankContentPage extends StatelessWidget {
         automaticallyImplyLeading: false,
         title: Text(
           title,
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-          ),
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
         ),
       ),
       body: const SizedBox.expand(),

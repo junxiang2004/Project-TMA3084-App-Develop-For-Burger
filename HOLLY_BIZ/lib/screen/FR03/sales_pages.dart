@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../shares/main_share.dart';
 
 class SalesPage extends StatelessWidget {
@@ -31,10 +32,7 @@ class SalesPage extends StatelessWidget {
               children: [
                 Text(
                   formatShortDate(DateTime.now()),
-                  style: const TextStyle(
-                    color: Colors.grey,
-                    fontSize: 12,
-                  ),
+                  style: const TextStyle(color: Colors.grey, fontSize: 12),
                 ),
                 const SizedBox(height: 8),
                 Text(eventName),
@@ -51,10 +49,7 @@ class SalesPage extends StatelessWidget {
                     children: [
                       const Text(
                         'Sales today',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.grey,
-                        ),
+                        style: TextStyle(fontSize: 13, color: Colors.grey),
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -71,10 +66,7 @@ class SalesPage extends StatelessWidget {
                 const SizedBox(height: 25),
                 const Text(
                   'Recent receipts',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 12),
                 Container(
@@ -85,85 +77,82 @@ class SalesPage extends StatelessWidget {
                   ),
                   child: receipts.isEmpty
                       ? const Padding(
-                    padding: EdgeInsets.all(22),
-                    child: Text('No recent receipts'),
-                  )
+                          padding: EdgeInsets.all(22),
+                          child: Text('No recent receipts'),
+                        )
                       : Column(
-                    children: receipts.map((receipt) {
-                      int totalItems = 0;
-                      for (var item in receipt.items) {
-                        totalItems += item.quantity;
-                      }
+                          children: receipts.map((receipt) {
+                            int totalItems = 0;
+                            for (var item in receipt.items) {
+                              totalItems += item.quantity;
+                            }
 
-                      return InkWell(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  ReceiptDetailsPage(
-                                    receiptId: receipt.id,
+                            return InkWell(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => ReceiptDetailsPage(
+                                      receiptId: receipt.id,
+                                    ),
                                   ),
-                            ),
-                          );
-                        },
-                        child: Padding(
-                          padding: EdgeInsets.all(isPhone ? 12 : 18),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                  CrossAxisAlignment.start,
+                                );
+                              },
+                              child: Padding(
+                                padding: EdgeInsets.all(isPhone ? 12 : 18),
+                                child: Row(
                                   children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Receipt ${receipt.id}',
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 5),
+                                          Text(
+                                            '$totalItems items - '
+                                            '${receipt.items.length} products - '
+                                            '${receiptTime(receipt.soldAt)}',
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              color: Colors.grey,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            appStore
+                                                    .eventById(receipt.eventId)
+                                                    ?.name ??
+                                                'Event',
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              color: Colors.grey,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
                                     Text(
-                                      'Receipt ${receipt.id}',
+                                      formatMoney(receipt.totalRevenueCents()),
                                       style: const TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                    const SizedBox(height: 5),
-                                    Text(
-                                      '$totalItems items - '
-                                          '${receipt.items.length} products - '
-                                          '${receiptTime(receipt.soldAt)}',
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        color: Colors.grey,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      appStore.eventById(
-                                        receipt.eventId,
-                                      )?.name ??
-                                          'Event',
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        color: Colors.grey,
-                                      ),
-                                    ),
+                                    const Icon(Icons.chevron_right),
                                   ],
                                 ),
                               ),
-                              const SizedBox(width: 10),
-                              Text(
-                                formatMoney(
-                                  receipt.totalRevenueCents(),
-                                ),
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const Icon(Icons.chevron_right),
-                            ],
-                          ),
+                            );
+                          }).toList(),
                         ),
-                      );
-                    }).toList(),
-                  ),
                 ),
                 const SizedBox(height: 15),
                 TextButton(
@@ -174,9 +163,8 @@ class SalesPage extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => UndoReceiptPage(
-                          receiptId: receipt.id,
-                        ),
+                        builder: (context) =>
+                            UndoReceiptPage(receiptId: receipt.id),
                       ),
                     );
                   },
@@ -217,10 +205,7 @@ class SalesPage extends StatelessWidget {
 class RecordSalePage extends StatefulWidget {
   final String? eventId;
 
-  const RecordSalePage({
-    super.key,
-    this.eventId,
-  });
+  const RecordSalePage({super.key, this.eventId});
 
   @override
   State<RecordSalePage> createState() => _RecordSalePageState();
@@ -293,28 +278,23 @@ class _RecordSalePageState extends State<RecordSalePage> {
 
     if (selectedEventId == null ||
         !events.any((event) => event.id == selectedEventId)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select an event.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please select an event.')));
       return;
     }
 
     List<SaleItem> items = [];
     quantities.forEach((productId, quantity) {
       if (quantity > 0) {
-        items.add(
-          SaleItem(
-            productId: productId,
-            quantity: quantity,
-          ),
-        );
+        items.add(SaleItem(productId: productId, quantity: quantity));
       }
     });
 
     if (items.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select products.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please select products.')));
       return;
     }
 
@@ -331,7 +311,7 @@ class _RecordSalePageState extends State<RecordSalePage> {
         SnackBar(
           content: Text(
             'Sale saved to '
-                '${appStore.eventById(receipt.eventId)?.name ?? 'Event'}',
+            '${appStore.eventById(receipt.eventId)?.name ?? 'Event'}',
           ),
         ),
       );
@@ -339,9 +319,8 @@ class _RecordSalePageState extends State<RecordSalePage> {
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
@@ -355,7 +334,8 @@ class _RecordSalePageState extends State<RecordSalePage> {
       selectedEvent = appStore.eventById(selectedEventId!);
     }
 
-    bool canSave = events.isNotEmpty &&
+    bool canSave =
+        events.isNotEmpty &&
         selectedEvent != null &&
         selectedEvent.status == EventStatus.open &&
         calculateTotal() > 0;
@@ -373,10 +353,7 @@ class _RecordSalePageState extends State<RecordSalePage> {
                 children: [
                   Text(
                     formatShortDate(DateTime.now()),
-                    style: const TextStyle(
-                      color: Colors.grey,
-                      fontSize: 12,
-                    ),
+                    style: const TextStyle(color: Colors.grey, fontSize: 12),
                   ),
                   const SizedBox(height: 18),
                   const Text(
@@ -439,10 +416,7 @@ class _RecordSalePageState extends State<RecordSalePage> {
                   const SizedBox(height: 25),
                   const Text(
                     'Select Products',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 12),
                   Container(
@@ -459,9 +433,7 @@ class _RecordSalePageState extends State<RecordSalePage> {
                           padding: EdgeInsets.all(isPhone ? 12 : 18),
                           decoration: const BoxDecoration(
                             border: Border(
-                              bottom: BorderSide(
-                                color: Color(0xFFE9EDEA),
-                              ),
+                              bottom: BorderSide(color: Color(0xFFE9EDEA)),
                             ),
                           ),
                           child: Row(
@@ -490,7 +462,7 @@ class _RecordSalePageState extends State<RecordSalePage> {
                               if (quantity > 0) ...[
                                 quantityButton(
                                   Icons.remove,
-                                      () => changeQuantity(product.id, -1),
+                                  () => changeQuantity(product.id, -1),
                                 ),
                                 const SizedBox(width: 10),
                                 Text(
@@ -503,7 +475,7 @@ class _RecordSalePageState extends State<RecordSalePage> {
                               ],
                               quantityButton(
                                 Icons.add,
-                                    () => changeQuantity(product.id, 1),
+                                () => changeQuantity(product.id, 1),
                               ),
                             ],
                           ),
@@ -520,9 +492,7 @@ class _RecordSalePageState extends State<RecordSalePage> {
             padding: EdgeInsets.all(isPhone ? 16 : 22),
             decoration: const BoxDecoration(
               color: Colors.white,
-              border: Border(
-                top: BorderSide(color: Color(0xFFE8ECE9)),
-              ),
+              border: Border(top: BorderSide(color: Color(0xFFE8ECE9))),
             ),
             child: SafeArea(
               top: false,
@@ -626,11 +596,7 @@ class _RecordSalePageState extends State<RecordSalePage> {
           border: Border.all(color: const Color(0xFFD5DED9)),
           borderRadius: BorderRadius.circular(20),
         ),
-        child: Icon(
-          icon,
-          size: 18,
-          color: const Color(0xFF285D4D),
-        ),
+        child: Icon(icon, size: 18, color: const Color(0xFF285D4D)),
       ),
     );
   }
@@ -639,10 +605,7 @@ class _RecordSalePageState extends State<RecordSalePage> {
 class ReceiptDetailsPage extends StatelessWidget {
   final String receiptId;
 
-  const ReceiptDetailsPage({
-    super.key,
-    required this.receiptId,
-  });
+  const ReceiptDetailsPage({super.key, required this.receiptId});
 
   @override
   Widget build(BuildContext context) {
@@ -654,9 +617,7 @@ class ReceiptDetailsPage extends StatelessWidget {
         Receipt? receipt = appStore.receiptById(receiptId);
 
         if (receipt == null) {
-          return const Scaffold(
-            body: Center(child: Text('Receipt not found')),
-          );
+          return const Scaffold(body: Center(child: Text('Receipt not found')));
         }
 
         BusinessEvent? event = appStore.eventById(receipt.eventId);
@@ -701,7 +662,7 @@ class ReceiptDetailsPage extends StatelessWidget {
                               title: Text(item.productNameSnapshot),
                               subtitle: Text(
                                 '${item.quantity} x '
-                                    '${formatMoney(item.unitSellingPriceCents)}',
+                                '${formatMoney(item.unitSellingPriceCents)}',
                               ),
                               trailing: Text(
                                 formatMoney(item.lineRevenueCents()),
@@ -713,7 +674,7 @@ class ReceiptDetailsPage extends StatelessWidget {
                       const SizedBox(height: 20),
                       Text(
                         'Recorded: ${formatShortDate(receipt.soldAt)} '
-                            '${receiptTime(receipt.soldAt)}',
+                        '${receiptTime(receipt.soldAt)}',
                         style: const TextStyle(
                           fontSize: 12,
                           color: Colors.grey,
@@ -810,10 +771,7 @@ class ReceiptDetailsPage extends StatelessWidget {
 class UndoReceiptPage extends StatelessWidget {
   final String receiptId;
 
-  const UndoReceiptPage({
-    super.key,
-    required this.receiptId,
-  });
+  const UndoReceiptPage({super.key, required this.receiptId});
 
   @override
   Widget build(BuildContext context) {
@@ -821,9 +779,7 @@ class UndoReceiptPage extends StatelessWidget {
     Receipt? receipt = appStore.receiptById(receiptId);
 
     if (receipt == null) {
-      return const Scaffold(
-        body: Center(child: Text('Receipt not found')),
-      );
+      return const Scaffold(body: Center(child: Text('Receipt not found')));
     }
 
     int totalItems = 0;
@@ -841,15 +797,12 @@ class UndoReceiptPage extends StatelessWidget {
           children: [
             Text(
               'Undo receipt $receiptId?',
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w600,
-              ),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 18),
             Text(
               '$totalItems items - '
-                  '${formatMoney(receipt.totalRevenueCents())}',
+              '${formatMoney(receipt.totalRevenueCents())}',
               style: const TextStyle(color: Colors.grey),
             ),
             const SizedBox(height: 10),
@@ -866,9 +819,8 @@ class UndoReceiptPage extends StatelessWidget {
                     Navigator.pop(context);
                   } catch (e) {
                     if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(e.toString())),
-                    );
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(e.toString())));
                   }
                 },
                 style: OutlinedButton.styleFrom(

@@ -16,8 +16,18 @@ String formatMoney(int cents) {
 
 String formatShortDate(DateTime date) {
   const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
 
   return '${date.day} ${months[date.month - 1]} ${date.year}';
@@ -27,14 +37,10 @@ String formatDateRange(DateTime start, DateTime end) {
   return '${formatShortDate(start)} - ${formatShortDate(end)}';
 }
 
-class SecondaryAppBar extends StatelessWidget
-    implements PreferredSizeWidget {
+class SecondaryAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
 
-  const SecondaryAppBar({
-    super.key,
-    required this.title,
-  });
+  const SecondaryAppBar({super.key, required this.title});
 
   @override
   Widget build(BuildContext context) {
@@ -45,10 +51,7 @@ class SecondaryAppBar extends StatelessWidget
       elevation: 0,
       title: Text(title),
       actions: [
-        TextButton(
-          onPressed: () => goHome(context),
-          child: const Text('Home'),
-        ),
+        TextButton(onPressed: () => goHome(context), child: const Text('Home')),
         const SizedBox(width: 8),
       ],
     );

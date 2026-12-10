@@ -1,9 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../shares/models.dart';
 
 class SalesService {
   SalesService({FirebaseFirestore? db})
-      : _db = db ?? FirebaseFirestore.instance;
+    : _db = db ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _db;
 
@@ -16,9 +17,9 @@ class SalesService {
   }
 
   Future<void> addDefaultProductsIfMissing(
-      List<Product> defaultProducts,
-      Map<String, int> productCosts,
-      ) async {
+    List<Product> defaultProducts,
+    Map<String, int> productCosts,
+  ) async {
     for (Product product in defaultProducts) {
       final doc = await products.doc(product.id).get();
 
@@ -41,8 +42,7 @@ class SalesService {
         return Product(
           id: doc.id,
           name: data['name'] ?? '',
-          sellingPriceCents:
-          (data['sellingPriceCents'] as num?)?.toInt() ?? 0,
+          sellingPriceCents: (data['sellingPriceCents'] as num?)?.toInt() ?? 0,
           isActive: data['isActive'] ?? true,
         );
       }).toList();
@@ -54,8 +54,7 @@ class SalesService {
       final costs = <String, int>{};
 
       for (final doc in snapshot.docs) {
-        costs[doc.id] =
-            (doc.data()['costPriceCents'] as num?)?.toInt() ?? 0;
+        costs[doc.id] = (doc.data()['costPriceCents'] as num?)?.toInt() ?? 0;
       }
 
       return costs;
@@ -68,18 +67,13 @@ class SalesService {
         return receiptFromMap(doc.id, doc.data());
       }).toList();
 
-      result.sort(
-            (a, b) => b.soldAt.compareTo(a.soldAt),
-      );
+      result.sort((a, b) => b.soldAt.compareTo(a.soldAt));
 
       return result;
     });
   }
 
-  Receipt receiptFromMap(
-      String id,
-      Map<String, dynamic> data,
-      ) {
+  Receipt receiptFromMap(String id, Map<String, dynamic> data) {
     final savedItems = data['items'] as List<dynamic>? ?? [];
 
     final items = savedItems.map((savedItem) {
@@ -87,13 +81,11 @@ class SalesService {
 
       return ReceiptLine(
         productId: item['productId'] ?? '',
-        productNameSnapshot:
-        item['productNameSnapshot'] ?? '',
+        productNameSnapshot: item['productNameSnapshot'] ?? '',
         quantity: (item['quantity'] as num?)?.toInt() ?? 0,
         unitSellingPriceCents:
-        (item['unitSellingPriceCents'] as num?)?.toInt() ?? 0,
-        lineCostCents:
-        (item['lineCostCents'] as num?)?.toInt() ?? 0,
+            (item['unitSellingPriceCents'] as num?)?.toInt() ?? 0,
+        lineCostCents: (item['lineCostCents'] as num?)?.toInt() ?? 0,
       );
     }).toList();
 
@@ -102,14 +94,10 @@ class SalesService {
       eventId: data['eventId'] ?? '',
       requestId: data['requestId'] ?? '',
       soldAt: readDate(data['soldAt']),
-      status: (data['status'] ?? 'active')
-          .toString()
-          .toLowerCase() == 'voided'
+      status: (data['status'] ?? 'active').toString().toLowerCase() == 'voided'
           ? ReceiptStatus.voided
           : ReceiptStatus.active,
-      voidedAt: data['voidedAt'] == null
-          ? null
-          : readDate(data['voidedAt']),
+      voidedAt: data['voidedAt'] == null ? null : readDate(data['voidedAt']),
       items: items,
     );
   }
@@ -131,9 +119,7 @@ class SalesService {
       'eventId': receipt.eventId,
       'requestId': receipt.requestId,
       'soldAt': Timestamp.fromDate(receipt.soldAt),
-      'status': receipt.status == ReceiptStatus.voided
-          ? 'voided'
-          : 'active',
+      'status': receipt.status == ReceiptStatus.voided ? 'voided' : 'active',
       'voidedAt': receipt.voidedAt == null
           ? null
           : Timestamp.fromDate(receipt.voidedAt!),
@@ -142,17 +128,14 @@ class SalesService {
           'productId': item.productId,
           'productNameSnapshot': item.productNameSnapshot,
           'quantity': item.quantity,
-          'unitSellingPriceCents':
-          item.unitSellingPriceCents,
+          'unitSellingPriceCents': item.unitSellingPriceCents,
           'lineCostCents': item.lineCostCents,
         };
       }).toList(),
     };
   }
 
-  Future<Receipt?> findReceiptByRequestId(
-      String requestId,
-      ) async {
+  Future<Receipt?> findReceiptByRequestId(String requestId) async {
     final snapshot = await receipts
         .where('requestId', isEqualTo: requestId)
         .limit(1)
@@ -178,15 +161,10 @@ class SalesService {
   }
 
   Future<void> addReceipt(Receipt receipt) async {
-    await receipts.doc(receipt.id).set(
-      receiptToMap(receipt),
-    );
+    await receipts.doc(receipt.id).set(receiptToMap(receipt));
   }
 
-  Future<void> undoReceipt(
-      String receiptId,
-      DateTime voidedAt,
-      ) async {
+  Future<void> undoReceipt(String receiptId, DateTime voidedAt) async {
     await receipts.doc(receiptId).update({
       'status': 'voided',
       'voidedAt': Timestamp.fromDate(voidedAt),
