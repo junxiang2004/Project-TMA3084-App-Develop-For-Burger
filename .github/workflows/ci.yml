@@ -39,6 +39,9 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
+      - name: Format Generated Firebase Options
+        run: dart format lib/firebase_options.dart
+
       - name: Check Dart Formatting
         run: dart format --output=none --set-exit-if-changed .
 
