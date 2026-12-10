@@ -3,9 +3,9 @@ import '../../models/FinancialEntry.dart';
 import '../../models/BusinessEvent.dart';
 import '../../models/FinancialSummary.dart';
 
-import 'package:holly_biz_demo/services/BusinessEventService.dart';
-import 'package:holly_biz_demo/services/FinancialEntryService.dart';
-import 'package:holly_biz_demo/services/FinancialSummaryService.dart';
+import '../../services/BusinessEventService.dart';
+import '../../services/FinancialEntryService.dart';
+import '../../services/FinancialSummaryService.dart';
 
 final BusinessEventService eventService = BusinessEventService();
 final FinancialEntryService entryService = FinancialEntryService();

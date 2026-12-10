@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:holly_biz_demo/services/BusinessEventService.dart';
-import 'package:holly_biz_demo/services/FinancialEntryService.dart';
-import 'package:holly_biz_demo/services/FinancialSummaryService.dart';
+import '../../services/BusinessEventService.dart';
+import '../../services/FinancialEntryService.dart';
+import '../../services/FinancialSummaryService.dart';
 import '../FR-07/financial_dashboard_pages.dart';
 import '../FR-08/report_pages.dart';
 import '../../models/FinancialEntry.dart';

@@ -2,6 +2,14 @@ import 'package:flutter/material.dart';
 import '../../models/BusinessEvent.dart';
 import '../../models/FinancialSummary.dart';
 
+import '../../services/BusinessEventService.dart';
+import '../../services/FinancialEntryService.dart';
+import '../../services/FinancialSummaryService.dart';
+
+final BusinessEventService eventService = BusinessEventService();
+final FinancialEntryService entryService = FinancialEntryService();
+final FinancialSummaryService summaryService = FinancialSummaryService();
+
 class FinancialDashboardPages extends StatefulWidget {
   const FinancialDashboardPages({super.key});
 
