@@ -18,36 +18,37 @@ void setupFirebaseCoreMocks() {
   const channel = MethodChannel('plugins.flutter.io/firebase_core');
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'Firebase#initializeCore') {
-      return [
-        {
-          'name': '[DEFAULT]',
-          'options': {
-            'apiKey': 'dummy-api-key',
-            'appId': '1:000000000000:android:0000000000000000',
-            'messagingSenderId': '000000000000',
-            'projectId': 'dummy-project',
-          },
-          'pluginConstants': {},
-        },
-      ];
-    }
-    if (call.method == 'Firebase#initializeApp') {
-      final args = Map<String, dynamic>.from(call.arguments as Map);
-      return {
-        'name': args['appName'] ?? '[DEFAULT]',
-        'options': args['options'] ??
+        if (call.method == 'Firebase#initializeCore') {
+          return [
             {
-              'apiKey': 'dummy-api-key',
-              'appId': '1:000000000000:android:0000000000000000',
-              'messagingSenderId': '000000000000',
-              'projectId': 'dummy-project',
+              'name': '[DEFAULT]',
+              'options': {
+                'apiKey': 'dummy-api-key',
+                'appId': '1:000000000000:android:0000000000000000',
+                'messagingSenderId': '000000000000',
+                'projectId': 'dummy-project',
+              },
+              'pluginConstants': {},
             },
-        'pluginConstants': {},
-      };
-    }
-    return null;
-  });
+          ];
+        }
+        if (call.method == 'Firebase#initializeApp') {
+          final args = Map<String, dynamic>.from(call.arguments as Map);
+          return {
+            'name': args['appName'] ?? '[DEFAULT]',
+            'options':
+                args['options'] ??
+                {
+                  'apiKey': 'dummy-api-key',
+                  'appId': '1:000000000000:android:0000000000000000',
+                  'messagingSenderId': '000000000000',
+                  'projectId': 'dummy-project',
+                },
+            'pluginConstants': {},
+          };
+        }
+        return null;
+      });
 }
 
 void main() {
@@ -57,11 +58,7 @@ void main() {
   });
 
   testWidgets('EventFinancesPage renders', (WidgetTester tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: EventFinancesPage(),
-      ),
-    );
+    await tester.pumpWidget(const MaterialApp(home: EventFinancesPage()));
 
     expect(find.byType(EventFinancesPage), findsOneWidget);
   });
