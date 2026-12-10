@@ -50,8 +50,3 @@ class FinancialEntry {
     );
   }
 }
-
-final List<FinancialEntry> defaultFinancialEntry = [
-  FinancialEntry(id: "Entry-01", eventId: "Event-001", type: EntryType.additionalIncome, label: "Utilities", amountCents: 10000, occurredAt: DateTime(2026, 8, 4)),
-  FinancialEntry(id: "Entry-02", eventId: "Event-001", type: EntryType.operatingExpense, label: "Utilities", amountCents: 2000, occurredAt: DateTime(2026, 8, 5)),
-];

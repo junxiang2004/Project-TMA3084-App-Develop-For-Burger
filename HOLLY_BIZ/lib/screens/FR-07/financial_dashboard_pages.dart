@@ -18,15 +18,6 @@ class _FinancialDashboardPagesState extends State<FinancialDashboardPages> {
     return(title == null || title.isEmpty) ? "Unnamed Event" : title;
   }
 
-  FinancialSummary? _summaryForEvent(BusinessEvent? event) {
-    if (event?.id == null) return null;
-    for (final item in defaultFinancialSummary) {
-      if(item.eventId == event!.id) {
-        return item;
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -38,22 +29,22 @@ class _FinancialDashboardPagesState extends State<FinancialDashboardPages> {
           children: [
             Row(
               children: [
-                DropdownButton<BusinessEvent>(
-                  padding: EdgeInsets.all(16),
-                  value: selectedEvent,
-                  icon: const Icon(Icons.keyboard_arrow_down),
-                  items: defaultEvent.map<DropdownMenuItem<BusinessEvent>>( (BusinessEvent name) {
-                    return DropdownMenuItem<BusinessEvent>(
-                      value: name,
-                      child: Text(_eventLabel(name))
-                    );
-                  }).toList(),
-                  onChanged: (BusinessEvent? value) {
-                    setState(() {
-                      selectedEvent = value;
-                    });
-                  }
-                ),
+                // DropdownButton<BusinessEvent>(
+                //   padding: EdgeInsets.all(16),
+                //   value: selectedEvent,
+                //   icon: const Icon(Icons.keyboard_arrow_down),
+                //   items: defaultEvent.map<DropdownMenuItem<BusinessEvent>>( (BusinessEvent name) {
+                //     return DropdownMenuItem<BusinessEvent>(
+                //       value: name,
+                //       child: Text(_eventLabel(name))
+                //     );
+                //   }).toList(),
+                //   onChanged: (BusinessEvent? value) {
+                //     setState(() {
+                //       selectedEvent = value;
+                //     });
+                //   }
+                // ),
               ],
             ),
             SizedBox(height: 15),

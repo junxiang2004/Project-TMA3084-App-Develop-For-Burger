@@ -77,9 +77,3 @@ class FinancialSummary {
     );
   }
 }
-
-final List<FinancialSummary> defaultFinancialSummary = [
-  FinancialSummary(eventId: "Event-001", salesRevenueCents: 178012, additionalIncomeCents: 9000, operatingExpenseCents: 50000, cogsCents: 70000, receiptCount: 30),
-  FinancialSummary(eventId: "Event-002", salesRevenueCents: 92000, additionalIncomeCents: 0, operatingExpenseCents: 20000, cogsCents: 40000, receiptCount: 20),
-  FinancialSummary(eventId: "Event-003", salesRevenueCents: 140000, additionalIncomeCents: 8000, operatingExpenseCents: 30000, cogsCents: 50000, receiptCount: 25),
-];
