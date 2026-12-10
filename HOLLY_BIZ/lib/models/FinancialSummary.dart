@@ -1,7 +1,5 @@
 import 'FinancialEntry.dart';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 class FinancialSummary {
   String? eventId;
   int? salesRevenueCents;

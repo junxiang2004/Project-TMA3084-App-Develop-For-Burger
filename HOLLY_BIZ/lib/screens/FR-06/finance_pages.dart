@@ -7,7 +7,6 @@ import '../FR-07/financial_dashboard_pages.dart';
 import '../FR-08/report_pages.dart';
 import '../../models/FinancialEntry.dart';
 import '../../models/BusinessEvent.dart';
-import '../../models/FinancialSummary.dart';
 
 final BusinessEventService eventService = BusinessEventService();
 final FinancialEntryService entryService = FinancialEntryService();
@@ -119,7 +118,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                     final additional = summary?.additionalIncomeCents ?? 0;
                     final baseOperating = summary?.operatingExpenseCents ?? 0;
                     final cogs = summary?.cogsCents ?? 0;
-                    final receiptCount = summary?.receiptCount ?? 0;
+                    //final receiptCount = summary?.receiptCount ?? 0;
 
                     return StreamBuilder(
                       stream: entryService.getEntries(currentEvent!.id!),
@@ -728,7 +727,6 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
   }
 
   Future<void> addEntry() async {
-    final eventId = widget.eventId;
     if (widget.eventId == null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text("No Event Selected")));

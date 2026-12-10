@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../models/BusinessEvent.dart';
-import '../../models/FinancialSummary.dart';
 
 import '../../services/BusinessEventService.dart';
 import '../../services/FinancialEntryService.dart';
@@ -23,10 +22,10 @@ class _FinancialDashboardPagesState extends State<FinancialDashboardPages> {
   BusinessEvent? selectedEvent;
   bool isAllEvents = false;
 
-  String _eventLabel(BusinessEvent event) {
-    final title = event.name?.trim();
-    return (title == null || title.isEmpty) ? "Unnamed Event" : title;
-  }
+  // String _eventLabel(BusinessEvent event) {
+  //   final title = event.name?.trim();
+  //   return (title == null || title.isEmpty) ? "Unnamed Event" : title;
+  // }
 
   @override
   Widget build(BuildContext context) {
