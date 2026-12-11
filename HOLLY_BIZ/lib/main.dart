@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'firebase_options.dart';
+import 'shared/common_ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -9,119 +10,93 @@ Future<void> main() async {
   runApp(const MyApp());
 }
 
+const _moreDestinations = [
+  ('Product costing', '/product-costing', Icons.inventory_2_outlined),
+  ('Event finances', '/event-finances', Icons.event_outlined),
+  (
+    'Financial records',
+    '/financial-records',
+    Icons.account_balance_wallet_outlined,
+  ),
+  ('Performance', '/performance', Icons.bar_chart_outlined),
+  ('Compare events', '/compare-events', Icons.compare_arrows),
+  ('AI insights', '/ai-insights', Icons.auto_awesome_outlined),
+  ('Settings', '/settings', Icons.settings_outlined),
+];
+
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'HOLLYBIZ',
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(
+      useMaterial3: true,
+      scaffoldBackgroundColor: hollyBackground,
+      colorScheme: ColorScheme.fromSeed(seedColor: hollyPrimary),
+    ),
+    home: const _NavigationPage(title: 'Home', navigationIndex: 0),
+    // Replace each empty destination with its owner's screen when integrating.
+    routes: {
+      '/home': (_) => const _NavigationPage(title: 'Home', navigationIndex: 0),
+      '/sales': (_) =>
+          const _NavigationPage(title: 'Sales', navigationIndex: 1),
+      '/inventory': (_) =>
+          const _NavigationPage(title: 'Inventory', navigationIndex: 2),
+      '/more': (_) => const _NavigationPage(
+        title: 'More',
+        navigationIndex: 3,
+        child: _MoreMenu(),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
-    );
-  }
+      for (final destination in _moreDestinations)
+        destination.$2: (_) => _NavigationPage(
+          title: destination.$1,
+          navigationIndex: 3,
+          showBackButton: true,
+        ),
+    },
+  );
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
+class _NavigationPage extends StatelessWidget {
+  const _NavigationPage({
+    required this.title,
+    required this.navigationIndex,
+    this.showBackButton = false,
+    this.child = const SizedBox.expand(),
+  });
 
   final String title;
+  final int navigationIndex;
+  final bool showBackButton;
+  final Widget child;
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  Widget build(BuildContext context) => Scaffold(
+    appBar: SecondaryAppBar(title: title, showBackButton: showBackButton),
+    bottomNavigationBar: MainNavigationBar(selectedIndex: navigationIndex),
+    body: child,
+  );
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
-  }
+class _MoreMenu extends StatelessWidget {
+  const _MoreMenu();
 
   @override
-  Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    children: [
+      for (final destination in _moreDestinations)
+        ListTile(
+          leading: Icon(destination.$3, color: hollyPrimary),
+          title: Text(destination.$1),
+          trailing: const Icon(Icons.chevron_right),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          onTap: () => Navigator.pushNamed(context, destination.$2),
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
-    );
-  }
+    ],
+  );
 }
