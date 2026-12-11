@@ -21,11 +21,7 @@ class SecondaryAppBar extends StatelessWidget implements PreferredSizeWidget {
       scrolledUnderElevation: 0,
       centerTitle: false,
       leading: IconButton(
-        icon: const Icon(
-          Icons.arrow_back,
-          color: _kTextBody,
-          size: 20,
-        ),
+        icon: const Icon(Icons.arrow_back, color: _kTextBody, size: 20),
         onPressed: () => Navigator.of(context).maybePop(),
       ),
       title: Text(
@@ -40,8 +36,9 @@ class SecondaryAppBar extends StatelessWidget implements PreferredSizeWidget {
         Padding(
           padding: const EdgeInsets.only(right: 16, top: 10, bottom: 10),
           child: OutlinedButton(
-            onPressed: () => Navigator.of(context)
-                .popUntil((Route<dynamic> route) => route.isFirst),
+            onPressed: () =>
+                Navigator.of(context)
+                    .popUntil((Route<dynamic> route) => route.isFirst),
             style: OutlinedButton.styleFrom(
               foregroundColor: _kPrimaryGreen,
               side: const BorderSide(color: _kPrimaryGreen, width: 1),

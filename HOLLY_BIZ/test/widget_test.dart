@@ -1,12 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
-import 'package:HOLLY_BIZ/main.dart';
-import 'package:HOLLY_BIZ/providers/app_store.dart';
+import 'package:holly_biz/main.dart';
+import 'package:holly_biz/providers/app_store.dart';
 
 void main() {
-  testWidgets('HollyBizApp renders Inventory screen smoke test',
-      (WidgetTester tester) async {
+  testWidgets('HollyBizApp renders Inventory screen smoke test', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(
       ChangeNotifierProvider<AppStore>(
         create: (_) => AppStore(),

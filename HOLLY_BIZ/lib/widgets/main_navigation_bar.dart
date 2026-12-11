@@ -15,9 +15,7 @@ class MainNavigationBar extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: _kBackgroundWhite,
-        border: Border(
-          top: BorderSide(color: _kBorderGrey, width: 1),
-        ),
+        border: Border(top: BorderSide(color: _kBorderGrey, width: 1)),
       ),
       child: NavigationBar(
         height: 60,
@@ -42,19 +40,33 @@ class MainNavigationBar extends StatelessWidget {
           ),
           NavigationDestination(
             icon: Icon(Icons.bar_chart_outlined, size: 20, color: _kTextMuted),
-            selectedIcon: Icon(Icons.bar_chart, size: 20, color: _kPrimaryGreen),
+            selectedIcon: Icon(
+              Icons.bar_chart,
+              size: 20,
+              color: _kPrimaryGreen,
+            ),
             label: 'Sales',
           ),
           NavigationDestination(
-            icon: Icon(Icons.inventory_2_outlined, size: 20, color: _kTextMuted),
-            selectedIcon:
-                Icon(Icons.inventory_2_outlined, size: 20, color: _kPrimaryGreen),
+            icon: Icon(
+              Icons.inventory_2_outlined,
+              size: 20,
+              color: _kTextMuted,
+            ),
+            selectedIcon: Icon(
+              Icons.inventory_2_outlined,
+              size: 20,
+              color: _kPrimaryGreen,
+            ),
             label: 'Stock',
           ),
           NavigationDestination(
             icon: Icon(Icons.more_horiz, size: 20, color: _kTextMuted),
-            selectedIcon:
-                Icon(Icons.more_horiz, size: 20, color: _kPrimaryGreen),
+            selectedIcon: Icon(
+              Icons.more_horiz,
+              size: 20,
+              color: _kPrimaryGreen,
+            ),
             label: 'More',
           ),
         ],

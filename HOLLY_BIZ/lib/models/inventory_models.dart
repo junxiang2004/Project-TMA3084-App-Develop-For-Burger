@@ -4,10 +4,7 @@ class Quantity {
   final int milliUnits;
   final MeasurementUnit unit;
 
-  const Quantity({
-    required this.milliUnits,
-    required this.unit,
-  });
+  const Quantity({required this.milliUnits, required this.unit});
 
   factory Quantity.fromJson(Map<String, dynamic> json) {
     return Quantity(
@@ -17,10 +14,7 @@ class Quantity {
   }
 
   Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'milliUnits': milliUnits,
-      'unit': unit.name,
-    };
+    return <String, dynamic>{'milliUnits': milliUnits, 'unit': unit.name};
   }
 }
 

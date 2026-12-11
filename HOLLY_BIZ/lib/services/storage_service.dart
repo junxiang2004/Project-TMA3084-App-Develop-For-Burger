@@ -27,48 +27,60 @@ class StorageService {
         id: 'ing_bun',
         name: 'Brioche bun',
         unit: MeasurementUnit.pcs,
-        lowStockThreshold:
-            Quantity(milliUnits: 30000, unit: MeasurementUnit.pcs),
+        lowStockThreshold: Quantity(
+          milliUnits: 30000,
+          unit: MeasurementUnit.pcs,
+        ),
         isActive: true,
       ),
       Ingredient(
         id: 'ing_beef',
         name: 'Beef patty',
         unit: MeasurementUnit.pcs,
-        lowStockThreshold:
-            Quantity(milliUnits: 25000, unit: MeasurementUnit.pcs),
+        lowStockThreshold: Quantity(
+          milliUnits: 25000,
+          unit: MeasurementUnit.pcs,
+        ),
         isActive: true,
       ),
       Ingredient(
         id: 'ing_chicken',
         name: 'Chicken patty',
         unit: MeasurementUnit.pcs,
-        lowStockThreshold:
-            Quantity(milliUnits: 30000, unit: MeasurementUnit.pcs),
+        lowStockThreshold: Quantity(
+          milliUnits: 30000,
+          unit: MeasurementUnit.pcs,
+        ),
         isActive: true,
       ),
       Ingredient(
         id: 'ing_cheese',
         name: 'Cheddar cheese',
         unit: MeasurementUnit.pcs,
-        lowStockThreshold:
-            Quantity(milliUnits: 40000, unit: MeasurementUnit.pcs),
+        lowStockThreshold: Quantity(
+          milliUnits: 40000,
+          unit: MeasurementUnit.pcs,
+        ),
         isActive: true,
       ),
       Ingredient(
         id: 'ing_sauce',
         name: 'Signature sauce',
         unit: MeasurementUnit.ml,
-        lowStockThreshold:
-            Quantity(milliUnits: 1000000, unit: MeasurementUnit.ml),
+        lowStockThreshold: Quantity(
+          milliUnits: 1000000,
+          unit: MeasurementUnit.ml,
+        ),
         isActive: true,
       ),
       Ingredient(
         id: 'ing_lettuce',
         name: 'Fresh lettuce',
         unit: MeasurementUnit.g,
-        lowStockThreshold:
-            Quantity(milliUnits: 500000, unit: MeasurementUnit.g),
+        lowStockThreshold: Quantity(
+          milliUnits: 500000,
+          unit: MeasurementUnit.g,
+        ),
         isActive: true,
       ),
     ]);
@@ -77,10 +89,14 @@ class StorageService {
       StockBatch(
         id: 'B-101',
         ingredientId: 'ing_bun',
-        receivedQuantity:
-            const Quantity(milliUnits: 24000, unit: MeasurementUnit.pcs),
-        remainingQuantity:
-            const Quantity(milliUnits: 24000, unit: MeasurementUnit.pcs),
+        receivedQuantity: const Quantity(
+          milliUnits: 24000,
+          unit: MeasurementUnit.pcs,
+        ),
+        remainingQuantity: const Quantity(
+          milliUnits: 24000,
+          unit: MeasurementUnit.pcs,
+        ),
         purchaseCostCents: 2880,
         remainingCostCents: 2880,
         receivedAt: now.subtract(const Duration(days: 2)),
@@ -90,10 +106,14 @@ class StorageService {
       StockBatch(
         id: 'B-104',
         ingredientId: 'ing_beef',
-        receivedQuantity:
-            const Quantity(milliUnits: 18000, unit: MeasurementUnit.pcs),
-        remainingQuantity:
-            const Quantity(milliUnits: 18000, unit: MeasurementUnit.pcs),
+        receivedQuantity: const Quantity(
+          milliUnits: 18000,
+          unit: MeasurementUnit.pcs,
+        ),
+        remainingQuantity: const Quantity(
+          milliUnits: 18000,
+          unit: MeasurementUnit.pcs,
+        ),
         purchaseCostCents: 5040,
         remainingCostCents: 5040,
         receivedAt: now.subtract(const Duration(days: 1)),
@@ -103,10 +123,14 @@ class StorageService {
       StockBatch(
         id: 'B-105',
         ingredientId: 'ing_chicken',
-        receivedQuantity:
-            const Quantity(milliUnits: 70000, unit: MeasurementUnit.pcs),
-        remainingQuantity:
-            const Quantity(milliUnits: 70000, unit: MeasurementUnit.pcs),
+        receivedQuantity: const Quantity(
+          milliUnits: 70000,
+          unit: MeasurementUnit.pcs,
+        ),
+        remainingQuantity: const Quantity(
+          milliUnits: 70000,
+          unit: MeasurementUnit.pcs,
+        ),
         purchaseCostCents: 15400,
         remainingCostCents: 15400,
         receivedAt: now.subtract(const Duration(days: 1)),
@@ -116,10 +140,14 @@ class StorageService {
       StockBatch(
         id: 'B-106',
         ingredientId: 'ing_cheese',
-        receivedQuantity:
-            const Quantity(milliUnits: 120000, unit: MeasurementUnit.pcs),
-        remainingQuantity:
-            const Quantity(milliUnits: 120000, unit: MeasurementUnit.pcs),
+        receivedQuantity: const Quantity(
+          milliUnits: 120000,
+          unit: MeasurementUnit.pcs,
+        ),
+        remainingQuantity: const Quantity(
+          milliUnits: 120000,
+          unit: MeasurementUnit.pcs,
+        ),
         purchaseCostCents: 7800,
         remainingCostCents: 7800,
         receivedAt: now.subtract(const Duration(days: 3)),
@@ -129,10 +157,14 @@ class StorageService {
       StockBatch(
         id: 'B-107',
         ingredientId: 'ing_sauce',
-        receivedQuantity:
-            const Quantity(milliUnits: 4500000, unit: MeasurementUnit.ml),
-        remainingQuantity:
-            const Quantity(milliUnits: 4500000, unit: MeasurementUnit.ml),
+        receivedQuantity: const Quantity(
+          milliUnits: 4500000,
+          unit: MeasurementUnit.ml,
+        ),
+        remainingQuantity: const Quantity(
+          milliUnits: 4500000,
+          unit: MeasurementUnit.ml,
+        ),
         purchaseCostCents: 6750,
         remainingCostCents: 6750,
         receivedAt: now.subtract(const Duration(days: 4)),
@@ -142,10 +174,14 @@ class StorageService {
       StockBatch(
         id: 'B-101',
         ingredientId: 'ing_lettuce',
-        receivedQuantity:
-            const Quantity(milliUnits: 2000000, unit: MeasurementUnit.g),
-        remainingQuantity:
-            const Quantity(milliUnits: 2000000, unit: MeasurementUnit.g),
+        receivedQuantity: const Quantity(
+          milliUnits: 2000000,
+          unit: MeasurementUnit.g,
+        ),
+        remainingQuantity: const Quantity(
+          milliUnits: 2000000,
+          unit: MeasurementUnit.g,
+        ),
         purchaseCostCents: 1600,
         remainingCostCents: 1600,
         receivedAt: now.subtract(const Duration(days: 1)),
@@ -155,10 +191,14 @@ class StorageService {
       StockBatch(
         id: 'B-099',
         ingredientId: 'ing_lettuce',
-        receivedQuantity:
-            const Quantity(milliUnits: 120000, unit: MeasurementUnit.g),
-        remainingQuantity:
-            const Quantity(milliUnits: 120000, unit: MeasurementUnit.g),
+        receivedQuantity: const Quantity(
+          milliUnits: 120000,
+          unit: MeasurementUnit.g,
+        ),
+        remainingQuantity: const Quantity(
+          milliUnits: 120000,
+          unit: MeasurementUnit.g,
+        ),
         purchaseCostCents: 96,
         remainingCostCents: 96,
         receivedAt: now.subtract(const Duration(days: 6)),
@@ -177,23 +217,31 @@ class StorageService {
         recipe: <RecipeItem>[
           RecipeItem(
             ingredientId: 'ing_bun',
-            quantityPerProduct:
-                Quantity(milliUnits: 1000, unit: MeasurementUnit.pcs),
+            quantityPerProduct: Quantity(
+              milliUnits: 1000,
+              unit: MeasurementUnit.pcs,
+            ),
           ),
           RecipeItem(
             ingredientId: 'ing_beef',
-            quantityPerProduct:
-                Quantity(milliUnits: 1000, unit: MeasurementUnit.pcs),
+            quantityPerProduct: Quantity(
+              milliUnits: 1000,
+              unit: MeasurementUnit.pcs,
+            ),
           ),
           RecipeItem(
             ingredientId: 'ing_sauce',
-            quantityPerProduct:
-                Quantity(milliUnits: 20000, unit: MeasurementUnit.ml),
+            quantityPerProduct: Quantity(
+              milliUnits: 20000,
+              unit: MeasurementUnit.ml,
+            ),
           ),
           RecipeItem(
             ingredientId: 'ing_lettuce',
-            quantityPerProduct:
-                Quantity(milliUnits: 25000, unit: MeasurementUnit.g),
+            quantityPerProduct: Quantity(
+              milliUnits: 25000,
+              unit: MeasurementUnit.g,
+            ),
           ),
         ],
       ),
@@ -206,28 +254,38 @@ class StorageService {
         recipe: <RecipeItem>[
           RecipeItem(
             ingredientId: 'ing_bun',
-            quantityPerProduct:
-                Quantity(milliUnits: 1000, unit: MeasurementUnit.pcs),
+            quantityPerProduct: Quantity(
+              milliUnits: 1000,
+              unit: MeasurementUnit.pcs,
+            ),
           ),
           RecipeItem(
             ingredientId: 'ing_beef',
-            quantityPerProduct:
-                Quantity(milliUnits: 1000, unit: MeasurementUnit.pcs),
+            quantityPerProduct: Quantity(
+              milliUnits: 1000,
+              unit: MeasurementUnit.pcs,
+            ),
           ),
           RecipeItem(
             ingredientId: 'ing_cheese',
-            quantityPerProduct:
-                Quantity(milliUnits: 2000, unit: MeasurementUnit.pcs),
+            quantityPerProduct: Quantity(
+              milliUnits: 2000,
+              unit: MeasurementUnit.pcs,
+            ),
           ),
           RecipeItem(
             ingredientId: 'ing_sauce',
-            quantityPerProduct:
-                Quantity(milliUnits: 20000, unit: MeasurementUnit.ml),
+            quantityPerProduct: Quantity(
+              milliUnits: 20000,
+              unit: MeasurementUnit.ml,
+            ),
           ),
           RecipeItem(
             ingredientId: 'ing_lettuce',
-            quantityPerProduct:
-                Quantity(milliUnits: 25000, unit: MeasurementUnit.g),
+            quantityPerProduct: Quantity(
+              milliUnits: 25000,
+              unit: MeasurementUnit.g,
+            ),
           ),
         ],
       ),
@@ -240,23 +298,31 @@ class StorageService {
         recipe: <RecipeItem>[
           RecipeItem(
             ingredientId: 'ing_bun',
-            quantityPerProduct:
-                Quantity(milliUnits: 1000, unit: MeasurementUnit.pcs),
+            quantityPerProduct: Quantity(
+              milliUnits: 1000,
+              unit: MeasurementUnit.pcs,
+            ),
           ),
           RecipeItem(
             ingredientId: 'ing_chicken',
-            quantityPerProduct:
-                Quantity(milliUnits: 1000, unit: MeasurementUnit.pcs),
+            quantityPerProduct: Quantity(
+              milliUnits: 1000,
+              unit: MeasurementUnit.pcs,
+            ),
           ),
           RecipeItem(
             ingredientId: 'ing_sauce',
-            quantityPerProduct:
-                Quantity(milliUnits: 20000, unit: MeasurementUnit.ml),
+            quantityPerProduct: Quantity(
+              milliUnits: 20000,
+              unit: MeasurementUnit.ml,
+            ),
           ),
           RecipeItem(
             ingredientId: 'ing_lettuce',
-            quantityPerProduct:
-                Quantity(milliUnits: 25000, unit: MeasurementUnit.g),
+            quantityPerProduct: Quantity(
+              milliUnits: 25000,
+              unit: MeasurementUnit.g,
+            ),
           ),
         ],
       ),
@@ -269,28 +335,38 @@ class StorageService {
         recipe: <RecipeItem>[
           RecipeItem(
             ingredientId: 'ing_bun',
-            quantityPerProduct:
-                Quantity(milliUnits: 1000, unit: MeasurementUnit.pcs),
+            quantityPerProduct: Quantity(
+              milliUnits: 1000,
+              unit: MeasurementUnit.pcs,
+            ),
           ),
           RecipeItem(
             ingredientId: 'ing_beef',
-            quantityPerProduct:
-                Quantity(milliUnits: 2000, unit: MeasurementUnit.pcs),
+            quantityPerProduct: Quantity(
+              milliUnits: 2000,
+              unit: MeasurementUnit.pcs,
+            ),
           ),
           RecipeItem(
             ingredientId: 'ing_cheese',
-            quantityPerProduct:
-                Quantity(milliUnits: 2000, unit: MeasurementUnit.pcs),
+            quantityPerProduct: Quantity(
+              milliUnits: 2000,
+              unit: MeasurementUnit.pcs,
+            ),
           ),
           RecipeItem(
             ingredientId: 'ing_sauce',
-            quantityPerProduct:
-                Quantity(milliUnits: 25000, unit: MeasurementUnit.ml),
+            quantityPerProduct: Quantity(
+              milliUnits: 25000,
+              unit: MeasurementUnit.ml,
+            ),
           ),
           RecipeItem(
             ingredientId: 'ing_lettuce',
-            quantityPerProduct:
-                Quantity(milliUnits: 25000, unit: MeasurementUnit.g),
+            quantityPerProduct: Quantity(
+              milliUnits: 25000,
+              unit: MeasurementUnit.g,
+            ),
           ),
         ],
       ),
@@ -355,8 +431,9 @@ class StorageService {
       expiryDate: value.expiryDate,
       version: value.version + 1,
     );
-    final int idx =
-        _stockBatches.indexWhere((StockBatch b) => b.id == value.id);
+    final int idx = _stockBatches.indexWhere(
+      (StockBatch b) => b.id == value.id,
+    );
     if (idx >= 0) {
       _stockBatches[idx] = saved;
     }

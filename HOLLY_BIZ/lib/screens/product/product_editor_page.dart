@@ -51,13 +51,14 @@ class ProductEditorPageState extends State<ProductEditorPage> {
     _initialized = true;
 
     final AppStore store = context.read<AppStore>();
-    final Product? existing =
-        productId != null ? store.productById(productId!) : null;
+    final Product? existing = productId != null
+        ? store.productById(productId!)
+        : null;
 
     if (existing != null) {
       _nameController.text = existing.name;
-      _sellingPriceController.text =
-          (existing.sellingPriceCents / 100.0).toStringAsFixed(2);
+      _sellingPriceController.text = (existing.sellingPriceCents / 100.0)
+          .toStringAsFixed(2);
       recipeDraft = existing.recipe
           .map(
             (RecipeItem item) => RecipeItem(
@@ -92,7 +93,8 @@ class ProductEditorPageState extends State<ProductEditorPage> {
   void dispose() {
     _nameController.dispose();
     _sellingPriceController.dispose();
-    for (final TextEditingController controller in _quantityControllers.values) {
+    for (final TextEditingController controller
+        in _quantityControllers.values) {
       controller.dispose();
     }
     super.dispose();
@@ -101,8 +103,7 @@ class ProductEditorPageState extends State<ProductEditorPage> {
   void _syncDraftFromControllers() {
     final List<RecipeItem> updated = <RecipeItem>[];
     for (final RecipeItem item in recipeDraft) {
-      final String text =
-          _quantityControllers[item.ingredientId]?.text ?? '0';
+      final String text = _quantityControllers[item.ingredientId]?.text ?? '0';
       updated.add(
         RecipeItem(
           ingredientId: item.ingredientId,
@@ -118,8 +119,9 @@ class ProductEditorPageState extends State<ProductEditorPage> {
 
   void editRecipe() {
     final AppStore store = context.read<AppStore>();
-    final Set<String> currentIds =
-        recipeDraft.map((RecipeItem e) => e.ingredientId).toSet();
+    final Set<String> currentIds = recipeDraft
+        .map((RecipeItem e) => e.ingredientId)
+        .toSet();
     final List<Ingredient> available = store.ingredients
         .where(
           (Ingredient ing) =>
@@ -161,10 +163,7 @@ class ProductEditorPageState extends State<ProductEditorPage> {
                 (Ingredient ing) => ListTile(
                   title: Text(
                     '${ing.name} (${ing.unit.name})',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: _kTextBody,
-                    ),
+                    style: const TextStyle(fontSize: 14, color: _kTextBody),
                   ),
                   onTap: () => Navigator.of(sheetContext).pop(ing),
                 ),
@@ -203,8 +202,9 @@ class ProductEditorPageState extends State<ProductEditorPage> {
     if (store.isSaving) return;
 
     final String trimmedName = _nameController.text.trim();
-    final double? parsedPrice =
-        double.tryParse(_sellingPriceController.text.trim());
+    final double? parsedPrice = double.tryParse(
+      _sellingPriceController.text.trim(),
+    );
 
     if (trimmedName.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -225,8 +225,9 @@ class ProductEditorPageState extends State<ProductEditorPage> {
         .where((RecipeItem item) => item.quantityPerProduct.milliUnits > 0)
         .toList();
 
-    final Product? existing =
-        productId != null ? store.productById(productId!) : null;
+    final Product? existing = productId != null
+        ? store.productById(productId!)
+        : null;
 
     final Product value = Product(
       id: existing?.id,
@@ -243,9 +244,8 @@ class ProductEditorPageState extends State<ProductEditorPage> {
       Navigator.of(context).pop(saved);
     } on AppError catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -254,8 +254,9 @@ class ProductEditorPageState extends State<ProductEditorPage> {
     final AppStore store = context.watch<AppStore>();
     final int? liveCostCents = _calculateDraftTotalCostCents(store);
 
-    final Set<String> currentIds =
-        recipeDraft.map((RecipeItem e) => e.ingredientId).toSet();
+    final Set<String> currentIds = recipeDraft
+        .map((RecipeItem e) => e.ingredientId)
+        .toSet();
     final bool hasMoreIngredients = store.ingredients.any(
       (Ingredient ing) =>
           ing.isActive && ing.id != null && !currentIds.contains(ing.id),
@@ -295,8 +296,9 @@ class ProductEditorPageState extends State<ProductEditorPage> {
               const SizedBox(height: 8),
               AppOutlinedTextField(
                 controller: _sellingPriceController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 inputFormatters: <TextInputFormatter>[
                   FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
                 ],
@@ -330,20 +332,21 @@ class ProductEditorPageState extends State<ProductEditorPage> {
               ),
               const SizedBox(height: 14),
               ...recipeDraft.map((RecipeItem item) {
-                final Ingredient? ingredient =
-                    store.ingredientById(item.ingredientId);
+                final Ingredient? ingredient = store.ingredientById(
+                  item.ingredientId,
+                );
                 final String name = ingredient?.name ?? item.ingredientId;
                 final String unitLabel =
                     (ingredient?.unit ?? item.quantityPerProduct.unit).name;
-                final TextEditingController controller =
-                    _quantityControllers.putIfAbsent(
-                  item.ingredientId,
-                  () => TextEditingController(
-                    text: formatEditableQuantity(
-                      item.quantityPerProduct.milliUnits,
-                    ),
-                  ),
-                );
+                final TextEditingController controller = _quantityControllers
+                    .putIfAbsent(
+                      item.ingredientId,
+                      () => TextEditingController(
+                        text: formatEditableQuantity(
+                          item.quantityPerProduct.milliUnits,
+                        ),
+                      ),
+                    );
 
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 14),

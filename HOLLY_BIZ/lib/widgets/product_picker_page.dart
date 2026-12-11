@@ -34,8 +34,9 @@ class ProductPickerPageState extends State<ProductPickerPage> {
   @override
   Widget build(BuildContext context) {
     final AppStore store = context.watch<AppStore>();
-    final List<Product> activeProducts =
-        store.products.where((Product p) => p.isActive).toList();
+    final List<Product> activeProducts = store.products
+        .where((Product p) => p.isActive)
+        .toList();
 
     return Scaffold(
       backgroundColor: _kBackgroundWhite,
@@ -56,25 +57,15 @@ class ProductPickerPageState extends State<ProductPickerPage> {
                   Expanded(
                     child: Text(
                       item.name,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: _kTextBody,
-                      ),
+                      style: const TextStyle(fontSize: 14, color: _kTextBody),
                     ),
                   ),
                   Text(
                     formatMoney(item.sellingPriceCents),
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      color: _kTextBody,
-                    ),
+                    style: const TextStyle(fontSize: 13.5, color: _kTextBody),
                   ),
                   const SizedBox(width: 6),
-                  const Icon(
-                    Icons.chevron_right,
-                    size: 18,
-                    color: _kTextMuted,
-                  ),
+                  const Icon(Icons.chevron_right, size: 18, color: _kTextMuted),
                 ],
               ),
             ),

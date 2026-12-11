@@ -24,18 +24,16 @@ class AppRouter {
   static const String eventFinances = '/event-finances';
 
   static Map<String, WidgetBuilder> get routes => <String, WidgetBuilder>{
-        inventory: (_) => const InventoryPage(),
-        productCosting: (_) => const ProductCostingPage(),
-      };
+    inventory: (_) => const InventoryPage(),
+    productCosting: (_) => const ProductCostingPage(),
+  };
 
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     if (settings.name == eventFinances) {
       return MaterialPageRoute<void>(
         builder: (_) => Scaffold(
           appBar: const SecondaryAppBar(title: 'Event finances'),
-          body: Center(
-            child: Text('Event Finances (${settings.arguments})'),
-          ),
+          body: Center(child: Text('Event Finances (${settings.arguments})')),
         ),
       );
     }

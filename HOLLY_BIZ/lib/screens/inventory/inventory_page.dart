@@ -62,51 +62,49 @@ class InventoryPageState extends State<InventoryPage> {
   void addIngredient() {
     Navigator.of(context)
         .push<Ingredient?>(
-      MaterialPageRoute<Ingredient?>(
-        builder: (BuildContext context) => const IngredientEditorPage(),
-      ),
-    )
+          MaterialPageRoute<Ingredient?>(
+            builder: (BuildContext context) => const IngredientEditorPage(),
+          ),
+        )
         .then((Ingredient? saved) {
-      if (!mounted || saved == null) return;
-      final AppStore store = context.read<AppStore>();
-      final int activeCount =
-          store.ingredients.where((Ingredient i) => i.isActive).length;
-      setState(() {
-        _statusBanner = '$activeCount ingredients · ${saved.name} added';
-      });
-    });
+          if (!mounted || saved == null) return;
+          final AppStore store = context.read<AppStore>();
+          final int activeCount = store.ingredients
+              .where((Ingredient i) => i.isActive)
+              .length;
+          setState(() {
+            _statusBanner = '$activeCount ingredients · ${saved.name} added';
+          });
+        });
   }
 
   void receiveStock() {
     Navigator.of(context)
         .push<StockBatch?>(
-      MaterialPageRoute<StockBatch?>(
-        builder: (BuildContext context) =>
-            const StockBatchEditorPage(StockEditorMode.receive),
-      ),
-    )
+          MaterialPageRoute<StockBatch?>(
+            builder: (BuildContext context) =>
+                const StockBatchEditorPage(StockEditorMode.receive),
+          ),
+        )
         .then((StockBatch? saved) {
-      if (!mounted || saved == null) return;
-      setState(() {
-        _statusBanner =
-            'Received ${formatQuantity(saved.receivedQuantity)} · stock updated';
-      });
-    });
+          if (!mounted || saved == null) return;
+          setState(() {
+            _statusBanner =
+                'Received ${formatQuantity(saved.receivedQuantity)} · stock updated';
+          });
+        });
   }
 
-  DateTime? _nearestRelevantExpiry(
-    List<StockBatch> batches,
-    DateTime now,
-  ) {
+  DateTime? _nearestRelevantExpiry(List<StockBatch> batches, DateTime now) {
     final List<StockBatch> positive = batches
         .where((StockBatch b) => b.remainingQuantity.milliUnits > 0)
         .toList();
     if (positive.isEmpty) return null;
 
-    final List<StockBatch> nonExpired =
-        positive.where((StockBatch b) => !b.expiryDate.isBefore(now)).toList();
-    final List<StockBatch> pool =
-        nonExpired.isNotEmpty ? nonExpired : positive;
+    final List<StockBatch> nonExpired = positive
+        .where((StockBatch b) => !b.expiryDate.isBefore(now))
+        .toList();
+    final List<StockBatch> pool = nonExpired.isNotEmpty ? nonExpired : positive;
     pool.sort(
       (StockBatch a, StockBatch b) => a.expiryDate.compareTo(b.expiryDate),
     );
@@ -121,11 +119,12 @@ class InventoryPageState extends State<InventoryPage> {
 
     final Map<String, StockSummary> summaryByIngredient =
         <String, StockSummary>{
-      for (final StockSummary s in allSummaries) s.ingredientId: s,
-    };
+          for (final StockSummary s in allSummaries) s.ingredientId: s,
+        };
 
-    final List<Ingredient> activeIngredients =
-        store.ingredients.where((Ingredient i) => i.isActive).toList();
+    final List<Ingredient> activeIngredients = store.ingredients
+        .where((Ingredient i) => i.isActive)
+        .toList();
 
     final int allCount = activeIngredients.length;
     final int lowCount = activeIngredients.where((Ingredient ing) {
@@ -141,8 +140,9 @@ class InventoryPageState extends State<InventoryPage> {
       return b.remainingQuantity.milliUnits > 0 && b.expiryDate.isBefore(now);
     }).length;
 
-    final List<Ingredient> filteredIngredients =
-        activeIngredients.where((Ingredient ing) {
+    final List<Ingredient> filteredIngredients = activeIngredients.where((
+      Ingredient ing,
+    ) {
       if (_searchQuery.isNotEmpty &&
           !ing.name.toLowerCase().contains(_searchQuery.toLowerCase())) {
         return false;
@@ -204,10 +204,7 @@ class InventoryPageState extends State<InventoryPage> {
                     _searchQuery = value.trim();
                   });
                 },
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  color: _kTextBody,
-                ),
+                style: const TextStyle(fontSize: 13.5, color: _kTextBody),
                 decoration: InputDecoration(
                   hintText: 'Search ingredients',
                   hintStyle: const TextStyle(
@@ -223,8 +220,7 @@ class InventoryPageState extends State<InventoryPage> {
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide:
-                        const BorderSide(color: _kBorderGrey, width: 1),
+                    borderSide: const BorderSide(color: _kBorderGrey, width: 1),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -326,7 +322,8 @@ class InventoryPageState extends State<InventoryPage> {
                 ...filteredIngredients.map((Ingredient ing) {
                   final String id = ing.id ?? '';
                   final StockSummary? summary = summaryByIngredient[id];
-                  final Quantity usable = summary?.usableQuantity ??
+                  final Quantity usable =
+                      summary?.usableQuantity ??
                       Quantity(milliUnits: 0, unit: ing.unit);
                   final bool isLow = summary?.isLowStock ?? false;
                   final bool hasExpiring =
@@ -335,8 +332,10 @@ class InventoryPageState extends State<InventoryPage> {
                       (summary?.expiredQuantity.milliUnits ?? 0) > 0;
 
                   final List<StockBatch> batches = store.batchesFor(id);
-                  final DateTime? nearestExpiry =
-                      _nearestRelevantExpiry(batches, now);
+                  final DateTime? nearestExpiry = _nearestRelevantExpiry(
+                    batches,
+                    now,
+                  );
 
                   String subtitle;
                   Color subtitleColor = _kTextMuted;
@@ -358,8 +357,7 @@ class InventoryPageState extends State<InventoryPage> {
                     subtitle = 'Not stocked';
                   }
 
-                  final bool showChevron =
-                      isLow || hasExpiring || hasExpired;
+                  final bool showChevron = isLow || hasExpiring || hasExpired;
 
                   return InkWell(
                     onTap: id.isNotEmpty ? () => openIngredient(id) : null,
@@ -367,10 +365,7 @@ class InventoryPageState extends State<InventoryPage> {
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       decoration: const BoxDecoration(
                         border: Border(
-                          bottom: BorderSide(
-                            color: _kDividerGrey,
-                            width: 1,
-                          ),
+                          bottom: BorderSide(color: _kDividerGrey, width: 1),
                         ),
                       ),
                       child: Row(

@@ -48,8 +48,9 @@ class IngredientEditorPageState extends State<IngredientEditorPage> {
     _initialized = true;
 
     final AppStore store = context.read<AppStore>();
-    final Ingredient? existing =
-        ingredientId != null ? store.ingredientById(ingredientId!) : null;
+    final Ingredient? existing = ingredientId != null
+        ? store.ingredientById(ingredientId!)
+        : null;
     if (existing != null) {
       _nameController.text = existing.name;
       _selectedUnit = existing.unit;
@@ -96,17 +97,10 @@ class IngredientEditorPageState extends State<IngredientEditorPage> {
                 (MeasurementUnit unit) => ListTile(
                   title: Text(
                     unit.name,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: _kTextBody,
-                    ),
+                    style: const TextStyle(fontSize: 14, color: _kTextBody),
                   ),
                   trailing: unit == _selectedUnit
-                      ? const Icon(
-                          Icons.check,
-                          color: _kPrimaryGreen,
-                          size: 18,
-                        )
+                      ? const Icon(Icons.check, color: _kPrimaryGreen, size: 18)
                       : null,
                   onTap: () => Navigator.of(sheetContext).pop(unit),
                 ),
@@ -141,15 +135,18 @@ class IngredientEditorPageState extends State<IngredientEditorPage> {
       final int milli = parseMilliUnits(rawThreshold);
       if (milli < 0) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please enter a valid alert threshold.')),
+          const SnackBar(
+            content: Text('Please enter a valid alert threshold.'),
+          ),
         );
         return;
       }
       threshold = Quantity(milliUnits: milli, unit: _selectedUnit);
     }
 
-    final Ingredient? existing =
-        ingredientId != null ? store.ingredientById(ingredientId!) : null;
+    final Ingredient? existing = ingredientId != null
+        ? store.ingredientById(ingredientId!)
+        : null;
 
     final Ingredient value = Ingredient(
       id: existing?.id,
@@ -165,19 +162,20 @@ class IngredientEditorPageState extends State<IngredientEditorPage> {
       Navigator.of(context).pop(saved);
     } on AppError catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final AppStore store = context.watch<AppStore>();
-    final Ingredient? existing =
-        ingredientId != null ? store.ingredientById(ingredientId!) : null;
+    final Ingredient? existing = ingredientId != null
+        ? store.ingredientById(ingredientId!)
+        : null;
 
-    final bool isUnitLocked = existing != null &&
+    final bool isUnitLocked =
+        existing != null &&
         existing.id != null &&
         store.batchesFor(existing.id!).isNotEmpty;
 
@@ -225,8 +223,7 @@ class IngredientEditorPageState extends State<IngredientEditorPage> {
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color:
-                        isUnitLocked ? _kDisabledFill : _kBackgroundWhite,
+                    color: isUnitLocked ? _kDisabledFill : _kBackgroundWhite,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: _kBorderGrey, width: 1),
                   ),
@@ -263,8 +260,9 @@ class IngredientEditorPageState extends State<IngredientEditorPage> {
               const SizedBox(height: 8),
               AppOutlinedTextField(
                 controller: _thresholdController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 inputFormatters: <TextInputFormatter>[
                   FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,3}')),
                 ],

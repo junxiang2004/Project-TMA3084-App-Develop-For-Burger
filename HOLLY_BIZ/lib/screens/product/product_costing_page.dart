@@ -33,10 +33,11 @@ int? calculateRecipeItemCostCents(AppStore store, RecipeItem item) {
   final List<StockBatch> activeBatches = usableBatches.isNotEmpty
       ? usableBatches
       : batches
-          .where((StockBatch b) => b.remainingQuantity.milliUnits > 0)
-          .toList();
-  final List<StockBatch> candidates =
-      activeBatches.isNotEmpty ? activeBatches : batches;
+            .where((StockBatch b) => b.remainingQuantity.milliUnits > 0)
+            .toList();
+  final List<StockBatch> candidates = activeBatches.isNotEmpty
+      ? activeBatches
+      : batches;
 
   for (final StockBatch batch in candidates) {
     if (batch.remainingQuantity.milliUnits > 0 &&
@@ -99,40 +100,38 @@ class ProductCostingPageState extends State<ProductCostingPage> {
   void editProduct() {
     Navigator.of(context)
         .push<Product?>(
-      MaterialPageRoute<Product?>(
-        builder: (BuildContext context) => ProductEditorPage(productId),
-      ),
-    )
+          MaterialPageRoute<Product?>(
+            builder: (BuildContext context) => ProductEditorPage(productId),
+          ),
+        )
         .then((Product? saved) {
-      if (!mounted || saved == null) return;
-      setState(() {
-        productId = saved.id;
-      });
-    });
+          if (!mounted || saved == null) return;
+          setState(() {
+            productId = saved.id;
+          });
+        });
   }
 
   void _addProduct() {
     Navigator.of(context)
         .push<Product?>(
-      MaterialPageRoute<Product?>(
-        builder: (BuildContext context) => const ProductEditorPage(),
-      ),
-    )
+          MaterialPageRoute<Product?>(
+            builder: (BuildContext context) => const ProductEditorPage(),
+          ),
+        )
         .then((Product? saved) {
-      if (!mounted || saved == null) return;
-      setState(() {
-        productId = saved.id;
-      });
-    });
+          if (!mounted || saved == null) return;
+          setState(() {
+            productId = saved.id;
+          });
+        });
   }
 
   void _openEventFinances(AppStore store) {
     final String? targetEventId = store.selectedEventId;
     if (targetEventId == null) return;
-    Navigator.of(context).pushNamed(
-      '/event-finances',
-      arguments: targetEventId,
-    );
+    Navigator.of(context)
+        .pushNamed('/event-finances', arguments: targetEventId);
   }
 
   @override
@@ -147,16 +146,15 @@ class ProductCostingPageState extends State<ProductCostingPage> {
       productId = defaultProduct.id;
     }
 
-    final Product? product =
-        productId != null ? store.productById(productId!) : null;
+    final Product? product = productId != null
+        ? store.productById(productId!)
+        : null;
 
     if (store.isLoading && product == null) {
       return const Scaffold(
         backgroundColor: _kBackgroundWhite,
         appBar: SecondaryAppBar(title: 'Product costing'),
-        body: Center(
-          child: CircularProgressIndicator(color: _kPrimaryGreen),
-        ),
+        body: Center(child: CircularProgressIndicator(color: _kPrimaryGreen)),
       );
     }
 
@@ -174,10 +172,7 @@ class ProductCostingPageState extends State<ProductCostingPage> {
                 style: TextStyle(fontSize: 14, color: _kTextSecondary),
               ),
               const SizedBox(height: 16),
-              AppPrimaryButton(
-                label: '+ Add product',
-                onPressed: _addProduct,
-              ),
+              AppPrimaryButton(label: '+ Add product', onPressed: _addProduct),
             ],
           ),
         ),
@@ -268,12 +263,15 @@ class ProductCostingPageState extends State<ProductCostingPage> {
               ),
               const SizedBox(height: 8),
               ...product.recipe.map((RecipeItem item) {
-                final Ingredient? ingredient =
-                    store.ingredientById(item.ingredientId);
+                final Ingredient? ingredient = store.ingredientById(
+                  item.ingredientId,
+                );
                 final String ingredientName =
                     ingredient?.name ?? item.ingredientId;
-                final int? itemCostCents =
-                    calculateRecipeItemCostCents(store, item);
+                final int? itemCostCents = calculateRecipeItemCostCents(
+                  store,
+                  item,
+                );
 
                 return Container(
                   padding: const EdgeInsets.symmetric(vertical: 11),
@@ -364,10 +362,7 @@ class ProductCostingPageState extends State<ProductCostingPage> {
                 ),
               ),
               const SizedBox(height: 22),
-              AppPrimaryButton(
-                label: 'Edit recipe',
-                onPressed: editProduct,
-              ),
+              AppPrimaryButton(label: 'Edit recipe', onPressed: editProduct),
             ],
           ),
         ),
