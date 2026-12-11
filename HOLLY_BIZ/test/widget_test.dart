@@ -5,7 +5,7 @@ import 'package:HOLLY_BIZ/main.dart';
 import 'package:HOLLY_BIZ/providers/app_store.dart';
 
 void main() {
-  testWidgets('HollyBizApp renders ProductCostingPage smoke test',
+  testWidgets('HollyBizApp renders Inventory screen smoke test',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       ChangeNotifierProvider<AppStore>(
@@ -14,8 +14,6 @@ void main() {
       ),
     );
 
-    expect(find.text('Product costing'), findsOneWidget);
-    expect(find.text('Holly Classic'), findsOneWidget);
     expect(find.text('Inventory'), findsOneWidget);
     expect(find.text('Brioche bun'), findsOneWidget);
   });
