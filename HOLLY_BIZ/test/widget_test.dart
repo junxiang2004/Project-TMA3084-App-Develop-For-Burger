@@ -1,65 +1,122 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:holly_biz_demo/main.dart';
 
-import 'package:holly_biz_demo/screens/FR-06/finance_pages.dart';
-
-void setupFirebaseCoreMocks() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-
-  const channel = MethodChannel('plugins.flutter.io/firebase_core');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'Firebase#initializeCore') {
-          return [
-            {
-              'name': '[DEFAULT]',
-              'options': {
-                'apiKey': 'dummy-api-key',
-                'appId': '1:000000000000:android:0000000000000000',
-                'messagingSenderId': '000000000000',
-                'projectId': 'dummy-project',
-              },
-              'pluginConstants': {},
-            },
-          ];
-        }
-        if (call.method == 'Firebase#initializeApp') {
-          final args = Map<String, dynamic>.from(call.arguments as Map);
-          return {
-            'name': args['appName'] ?? '[DEFAULT]',
-            'options':
-                args['options'] ??
-                {
-                  'apiKey': 'dummy-api-key',
-                  'appId': '1:000000000000:android:0000000000000000',
-                  'messagingSenderId': '000000000000',
-                  'projectId': 'dummy-project',
-                },
-            'pluginConstants': {},
-          };
-        }
-        return null;
-      });
+Future<void> selectTab(WidgetTester tester, String label) async {
+  await tester.tap(
+    find.descendant(of: find.byType(NavigationBar), matching: find.text(label)),
+  );
+  await tester.pumpAndSettle();
 }
 
+BuildContext pageContext(WidgetTester tester) =>
+    tester.element(find.byType(Scaffold));
+
 void main() {
-  setUpAll(() async {
-    setupFirebaseCoreMocks();
-    await Firebase.initializeApp();
+  testWidgets('Tabs select empty module destinations without stacking routes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    for (final destination in [
+      ('Home', '/', 0),
+      ('Sales', '/sales', 1),
+      ('Stock', '/inventory', 2),
+      ('Home', '/home', 0),
+    ]) {
+      await selectTab(tester, destination.$1);
+      expect(ModalRoute.of(pageContext(tester))!.settings.name, destination.$2);
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        destination.$3,
+      );
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold)).body,
+        isA<SizedBox>(),
+      );
+      expect(find.byTooltip('Back'), findsNothing);
+      expect(Navigator.of(pageContext(tester)).canPop(), isFalse);
+    }
+    await selectTab(tester, 'Home');
+    expect(Navigator.of(pageContext(tester)).canPop(), isFalse);
   });
 
-  testWidgets('EventFinancesPage renders', (WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: EventFinancesPage()));
+  testWidgets('Every More destination opens and Back returns to its menu', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await selectTab(tester, 'More');
+    for (final destination in [
+      ('Product costing', '/product-costing'),
+      ('Event finances', '/event-finances'),
+      ('Financial records', '/financial-records'),
+      ('Performance', '/performance'),
+      ('Compare events', '/compare-events'),
+      ('AI insights', '/ai-insights'),
+      ('Settings', '/settings'),
+    ]) {
+      await tester.scrollUntilVisible(find.text(destination.$1), 120);
+      await tester.tap(find.text(destination.$1));
+      await tester.pumpAndSettle();
+      expect(ModalRoute.of(pageContext(tester))!.settings.name, destination.$2);
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold)).body,
+        isA<SizedBox>(),
+      );
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        3,
+      );
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(ModalRoute.of(pageContext(tester))!.settings.name, '/more');
+    }
+  });
 
-    expect(find.byType(EventFinancesPage), findsOneWidget);
+  testWidgets('Subpage navigation can return to More or reset to Home', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await selectTab(tester, 'More');
+    await tester.tap(find.text('Product costing'));
+    await tester.pumpAndSettle();
+    await selectTab(tester, 'More');
+    expect(ModalRoute.of(pageContext(tester))!.settings.name, '/more');
+    expect(Navigator.of(pageContext(tester)).canPop(), isFalse);
+    await tester.tap(find.text('Product costing'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Home'));
+    await tester.pumpAndSettle();
+    expect(ModalRoute.of(pageContext(tester))!.settings.name, '/home');
+    expect(Navigator.of(pageContext(tester)).canPop(), isFalse);
+  });
+
+  testWidgets('Menu remains reachable on a narrow screen with larger text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 640),
+            textScaler: TextScaler.linear(2),
+          ),
+          child: const MyApp(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await selectTab(tester, 'More');
+    await tester.scrollUntilVisible(find.text('Settings'), 150);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(ModalRoute.of(pageContext(tester))!.settings.name, '/settings');
+    expect(tester.takeException(), isNull);
   });
 }
