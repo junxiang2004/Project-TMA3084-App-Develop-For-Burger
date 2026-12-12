@@ -41,10 +41,8 @@ class IngredientBatchesPageState extends State<IngredientBatchesPage> {
   void editorReceiveBatch() {
     Navigator.of(context).push<StockBatch?>(
       MaterialPageRoute<StockBatch?>(
-        builder: (BuildContext context) => StockBatchEditorPage(
-          StockEditorMode.receive,
-          ingredientId,
-        ),
+        builder: (BuildContext context) =>
+            StockBatchEditorPage(StockEditorMode.receive, ingredientId),
       ),
     );
   }
@@ -76,11 +74,10 @@ class IngredientBatchesPageState extends State<IngredientBatchesPage> {
   Widget build(BuildContext context) {
     final AppStore store = context.watch<AppStore>();
     final Ingredient? ingredient = store.ingredientById(ingredientId);
-    final List<StockBatch> batches = List<StockBatch>.of(
-      store.batchesFor(ingredientId),
-    )..sort(
-        (StockBatch a, StockBatch b) => b.receivedAt.compareTo(a.receivedAt),
-      );
+    final List<StockBatch> batches =
+        List<StockBatch>.of(store.batchesFor(ingredientId))..sort(
+          (StockBatch a, StockBatch b) => b.receivedAt.compareTo(a.receivedAt),
+        );
 
     final DateTime now = DateTime.now();
     final MeasurementUnit unit = ingredient?.unit ?? MeasurementUnit.pcs;
@@ -143,8 +140,10 @@ class IngredientBatchesPageState extends State<IngredientBatchesPage> {
               else
                 ...batches.map((StockBatch batch) {
                   final bool isExpired = batch.expiryDate.isBefore(now);
-                  final bool isReceivedToday =
-                      _isSameCalendarDay(batch.receivedAt, now);
+                  final bool isReceivedToday = _isSameCalendarDay(
+                    batch.receivedAt,
+                    now,
+                  );
 
                   final String statusLine;
                   if (isExpired) {
@@ -159,15 +158,14 @@ class IngredientBatchesPageState extends State<IngredientBatchesPage> {
                   }
 
                   return InkWell(
-                    onTap: batch.id != null ? () => _openEditBatch(batch) : null,
+                    onTap: batch.id != null
+                        ? () => _openEditBatch(batch)
+                        : null,
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 13),
                       decoration: const BoxDecoration(
                         border: Border(
-                          bottom: BorderSide(
-                            color: _kDividerGrey,
-                            width: 1,
-                          ),
+                          bottom: BorderSide(color: _kDividerGrey, width: 1),
                         ),
                       ),
                       child: Row(

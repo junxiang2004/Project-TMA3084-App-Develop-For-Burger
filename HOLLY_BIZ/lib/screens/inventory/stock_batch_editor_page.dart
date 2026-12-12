@@ -98,8 +98,9 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
 
   void _pickIngredient(AppStore store) {
     if (mode == StockEditorMode.update) return;
-    final List<Ingredient> active =
-        store.ingredients.where((Ingredient i) => i.isActive).toList();
+    final List<Ingredient> active = store.ingredients
+        .where((Ingredient i) => i.isActive)
+        .toList();
     if (active.isEmpty) return;
 
     showModalBottomSheet<Ingredient>(
@@ -129,17 +130,10 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
                 (Ingredient ing) => ListTile(
                   title: Text(
                     ing.name,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: _kTextBody,
-                    ),
+                    style: const TextStyle(fontSize: 14, color: _kTextBody),
                   ),
                   trailing: ing.id == ingredientId
-                      ? const Icon(
-                          Icons.check,
-                          color: _kPrimaryGreen,
-                          size: 18,
-                        )
+                      ? const Icon(Icons.check, color: _kPrimaryGreen, size: 18)
                       : null,
                   onTap: () => Navigator.of(sheetContext).pop(ing),
                 ),
@@ -160,8 +154,7 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
     final DateTime now = DateTime.now();
     final DateTime first = DateTime(now.year - 1, 1, 1);
     final DateTime last = DateTime(now.year + 10, 12, 31);
-    final DateTime initial =
-        _expiryDate.isBefore(first) ? now : _expiryDate;
+    final DateTime initial = _expiryDate.isBefore(first) ? now : _expiryDate;
 
     final DateTime? picked = await showDatePicker(
       context: context,
@@ -247,8 +240,9 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
         if (!mounted) return;
         Navigator.of(context).pop(saved);
       } else {
-        final StockBatch? existing =
-            batchId != null ? store.batchById(batchId!) : null;
+        final StockBatch? existing = batchId != null
+            ? store.batchById(batchId!)
+            : null;
         final StockBatch value = StockBatch(
           id: existing?.id ?? batchId,
           ingredientId: ingredient.id!,
@@ -266,33 +260,32 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
       }
     } on AppError catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final AppStore store = context.watch<AppStore>();
-    final Ingredient? ingredient =
-        ingredientId != null ? store.ingredientById(ingredientId!) : null;
+    final Ingredient? ingredient = ingredientId != null
+        ? store.ingredientById(ingredientId!)
+        : null;
     final MeasurementUnit unit = ingredient?.unit ?? MeasurementUnit.pcs;
 
     final int enteredMilli = parseMilliUnits(_quantityController.text);
     final double? parsedCost = double.tryParse(_costController.text.trim());
     final int? unitCostCents =
         (enteredMilli > 0 && parsedCost != null && parsedCost >= 0)
-            ? ((parsedCost * 100) / (enteredMilli / 1000.0)).round()
-            : null;
+        ? ((parsedCost * 100) / (enteredMilli / 1000.0)).round()
+        : null;
 
     final DateTime now = DateTime.now();
     int currentUsableMilli = 0;
     if (ingredient?.id != null) {
       for (final StockBatch b in store.batchesFor(ingredient!.id!)) {
         if (mode == StockEditorMode.update && b.id == batchId) continue;
-        if (!b.expiryDate.isBefore(now) &&
-            b.remainingQuantity.milliUnits > 0) {
+        if (!b.expiryDate.isBefore(now) && b.remainingQuantity.milliUnits > 0) {
           currentUsableMilli += b.remainingQuantity.milliUnits;
         }
       }
@@ -310,7 +303,9 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
     return Scaffold(
       backgroundColor: _kBackgroundWhite,
       appBar: SecondaryAppBar(
-        title: mode == StockEditorMode.receive ? 'Receive stock' : 'Update stock',
+        title: mode == StockEditorMode.receive
+            ? 'Receive stock'
+            : 'Update stock',
       ),
       body: SafeArea(
         child: Padding(
@@ -426,10 +421,7 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
                           decoration: BoxDecoration(
                             color: _kDisabledFill,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: _kBorderGrey,
-                              width: 1,
-                            ),
+                            border: Border.all(color: _kBorderGrey, width: 1),
                           ),
                           child: Text(
                             unit.name,
@@ -457,8 +449,9 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
               const SizedBox(height: 8),
               AppOutlinedTextField(
                 controller: _costController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 inputFormatters: <TextInputFormatter>[
                   FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
                 ],

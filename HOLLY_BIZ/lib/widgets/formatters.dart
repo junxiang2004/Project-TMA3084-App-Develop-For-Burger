@@ -33,8 +33,8 @@ String formatQuantity(Quantity value) {
   final String numStr = value.milliUnits % 1000 == 0
       ? _formatIntWithCommas(value.milliUnits ~/ 1000)
       : (value.milliUnits / 1000.0)
-          .toStringAsFixed(3)
-          .replaceFirst(RegExp(r'\.?0+$'), '');
+            .toStringAsFixed(3)
+            .replaceFirst(RegExp(r'\.?0+$'), '');
 
   if (value.unit == MeasurementUnit.pcs) {
     return value.milliUnits == 1000 ? '$numStr pc' : '$numStr pcs';

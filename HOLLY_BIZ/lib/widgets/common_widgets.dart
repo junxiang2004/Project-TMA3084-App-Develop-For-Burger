@@ -53,20 +53,14 @@ class AppMetricRow extends StatelessWidget {
   final String label;
   final String value;
 
-  const AppMetricRow({
-    required this.label,
-    required this.value,
-    super.key,
-  });
+  const AppMetricRow({required this.label, required this.value, super.key});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: const BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: _kDividerGrey, width: 1),
-        ),
+        border: Border(bottom: BorderSide(color: _kDividerGrey, width: 1)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -167,9 +161,7 @@ class AppPrimaryButton extends StatelessWidget {
           disabledBackgroundColor: _kPrimaryGreen.withValues(alpha: 0.6),
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 22),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           textStyle: const TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w600,
