@@ -55,6 +55,11 @@ Pre-integration behavior:
   or close-event action is included. Finance and Dashboard integration is deferred.
 - Standalone Firebase access still depends on authentication and deployed Rules.
 
+Firebase configuration is local-only and ignored by Git. Supply
+`lib/firebase_option.dart` locally; GitHub Actions generates that path using the
+existing `FIREBASE_OPTIONS_DART` repository secret. Do not commit either the
+singular `firebase_option.dart` or plural `firebase_options.dart` configuration.
+
 This directory contains project source and platform source, without a .git folder
 or a copied build/dependency cache. Restore dependencies locally before running:
 
