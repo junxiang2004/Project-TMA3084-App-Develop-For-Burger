@@ -1,17 +1,42 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../shares/main_share.dart';
+import '../../models/business_event.dart';
+import '../../models/receipt.dart';
+import '../../models/sale_item.dart';
+import '../../services/app_store.dart';
+import '../../shared/common_ui.dart';
 
 class SalesPage extends StatelessWidget {
   const SalesPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final appStore = context.read<AppStore>();
     bool isPhone = MediaQuery.of(context).size.width < 600;
 
     return AnimatedBuilder(
       animation: appStore,
       builder: (context, child) {
+        if (appStore.isLoading || appStore.loadError != null) {
+          return Scaffold(
+            appBar: const SecondaryAppBar(title: 'Sales'),
+            body: Center(
+              child: appStore.isLoading
+                  ? const CircularProgressIndicator()
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(appStore.loadError!),
+                        TextButton(
+                          onPressed: appStore.startFirebase,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+            ),
+          );
+        }
         List<Receipt> receipts = appStore.activeReceipts;
         List<BusinessEvent> todaysEvents = appStore.todaysEvents;
 
@@ -212,15 +237,19 @@ class RecordSalePage extends StatefulWidget {
 }
 
 class _RecordSalePageState extends State<RecordSalePage> {
+  late final AppStore appStore;
   Map<String, int> quantities = {};
   String? selectedEventId;
   late String requestId;
+  bool isSaving = false;
 
   @override
   void initState() {
     super.initState();
+    appStore = context.read<AppStore>();
 
-    requestId = DateTime.now().microsecondsSinceEpoch.toString();
+    requestId = appStore.salesService.newRequestId();
+    appStore.addListener(refresh);
 
     List<BusinessEvent> events = appStore.todaysEvents;
 
@@ -232,11 +261,27 @@ class _RecordSalePageState extends State<RecordSalePage> {
     }
   }
 
+  void refresh() {
+    if (!mounted) return;
+    setState(() {
+      final available = appStore.todaysEvents;
+      if (!isSaving && !available.any((event) => event.id == selectedEventId)) {
+        selectedEventId = available.length == 1 ? available.first.id : null;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    appStore.removeListener(refresh);
+    super.dispose();
+  }
+
   void changeQuantity(String productId, int change) {
+    if (isSaving) return;
     setState(() {
       int current = quantities[productId] ?? 0;
       int newQuantity = current + change;
-
       if (newQuantity <= 0) {
         quantities.remove(productId);
       } else {
@@ -265,6 +310,7 @@ class _RecordSalePageState extends State<RecordSalePage> {
   }
 
   Future<void> saveSale() async {
+    if (isSaving) return;
     List<BusinessEvent> events = appStore.todaysEvents;
 
     if (events.isEmpty) {
@@ -298,6 +344,7 @@ class _RecordSalePageState extends State<RecordSalePage> {
       return;
     }
 
+    setState(() => isSaving = true);
     try {
       Receipt receipt = await appStore.recordSale(
         selectedEventId!,
@@ -321,6 +368,8 @@ class _RecordSalePageState extends State<RecordSalePage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => isSaving = false);
     }
   }
 
@@ -338,7 +387,8 @@ class _RecordSalePageState extends State<RecordSalePage> {
         events.isNotEmpty &&
         selectedEvent != null &&
         selectedEvent.status == EventStatus.open &&
-        calculateTotal() > 0;
+        calculateTotal() > 0 &&
+        !isSaving;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F8F6),
@@ -395,6 +445,7 @@ class _RecordSalePageState extends State<RecordSalePage> {
                     )
                   else
                     DropdownButtonFormField<String>(
+                      key: ValueKey(selectedEventId),
                       initialValue: selectedEventId,
                       isExpanded: true,
                       decoration: const InputDecoration(
@@ -407,11 +458,13 @@ class _RecordSalePageState extends State<RecordSalePage> {
                           child: Text(event.name),
                         );
                       }).toList(),
-                      onChanged: (value) {
-                        setState(() {
-                          selectedEventId = value;
-                        });
-                      },
+                      onChanged: isSaving
+                          ? null
+                          : (value) {
+                              setState(() {
+                                selectedEventId = value;
+                              });
+                            },
                     ),
                   const SizedBox(height: 25),
                   const Text(
@@ -533,7 +586,7 @@ class _RecordSalePageState extends State<RecordSalePage> {
                             style: FilledButton.styleFrom(
                               backgroundColor: const Color(0xFF285D4D),
                             ),
-                            child: const Text('Save Sale'),
+                            child: Text(isSaving ? 'Saving...' : 'Save Sale'),
                           ),
                         ),
                       ],
@@ -570,7 +623,7 @@ class _RecordSalePageState extends State<RecordSalePage> {
                           style: FilledButton.styleFrom(
                             backgroundColor: const Color(0xFF285D4D),
                           ),
-                          child: const Text('Save Sale'),
+                          child: Text(isSaving ? 'Saving...' : 'Save Sale'),
                         ),
                       ),
                     ],
@@ -609,6 +662,7 @@ class ReceiptDetailsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appStore = context.read<AppStore>();
     bool isPhone = MediaQuery.of(context).size.width < 600;
 
     return AnimatedBuilder(
@@ -768,10 +822,19 @@ class ReceiptDetailsPage extends StatelessWidget {
   }
 }
 
-class UndoReceiptPage extends StatelessWidget {
+class UndoReceiptPage extends StatefulWidget {
   final String receiptId;
 
   const UndoReceiptPage({super.key, required this.receiptId});
+
+  @override
+  State<UndoReceiptPage> createState() => _UndoReceiptPageState();
+}
+
+class _UndoReceiptPageState extends State<UndoReceiptPage> {
+  bool isSaving = false;
+  String get receiptId => widget.receiptId;
+  AppStore get appStore => context.read<AppStore>();
 
   @override
   Widget build(BuildContext context) {
@@ -812,22 +875,29 @@ class UndoReceiptPage extends StatelessWidget {
               width: isPhone ? double.infinity : 180,
               height: 45,
               child: OutlinedButton(
-                onPressed: () async {
-                  try {
-                    await appStore.undoSale(receiptId);
-                    if (!context.mounted) return;
-                    Navigator.pop(context);
-                  } catch (e) {
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text(e.toString())));
-                  }
-                },
+                onPressed: isSaving
+                    ? null
+                    : () async {
+                        if (isSaving) return;
+                        setState(() => isSaving = true);
+                        try {
+                          await appStore.undoSale(receiptId);
+                          if (!context.mounted) return;
+                          Navigator.pop(context);
+                        } catch (e) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(
+                            context,
+                          ).showSnackBar(SnackBar(content: Text(e.toString())));
+                        } finally {
+                          if (mounted) setState(() => isSaving = false);
+                        }
+                      },
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.orange,
                   side: const BorderSide(color: Colors.orange),
                 ),
-                child: const Text('Undo Receipt'),
+                child: Text(isSaving ? 'Undoing...' : 'Undo Receipt'),
               ),
             ),
             TextButton(

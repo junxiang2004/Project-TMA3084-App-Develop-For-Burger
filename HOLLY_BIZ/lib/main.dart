@@ -1,17 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:provider/provider.dart';
 
 import 'firebase_option.dart';
-import 'shares/main_share.dart';
-import 'screen/FR03/sales_pages.dart';
-import 'screen/FR07/event_pages.dart';
+import 'services/app_store.dart';
+import 'shared/common_ui.dart';
+import 'screens/SALES/sales_pages.dart';
+import 'screens/EVENT/event_pages.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  runApp(const HollyBizApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => AppStore(),
+      child: const HollyBizApp(),
+    ),
+  );
 }
 
 class HollyBizApp extends StatelessWidget {

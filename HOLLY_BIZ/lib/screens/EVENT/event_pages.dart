@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../shares/main_share.dart';
+import '../../models/business_event.dart';
+import '../../services/app_store.dart';
+import '../../shared/common_ui.dart';
 
 class EventPage extends StatelessWidget {
   const EventPage({super.key});
@@ -16,6 +19,7 @@ class EventPage extends StatelessWidget {
   }
 
   Future<void> deleteEvent(BuildContext context, BusinessEvent event) async {
+    final appStore = context.read<AppStore>();
     if (event.id == null) return;
 
     bool? confirm = await showDialog<bool>(
@@ -57,11 +61,31 @@ class EventPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appStore = context.read<AppStore>();
     bool isPhone = MediaQuery.of(context).size.width < 600;
 
     return AnimatedBuilder(
       animation: appStore,
       builder: (context, child) {
+        if (appStore.isLoading || appStore.loadError != null) {
+          return Scaffold(
+            appBar: const SecondaryAppBar(title: 'Event'),
+            body: Center(
+              child: appStore.isLoading
+                  ? const CircularProgressIndicator()
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(appStore.loadError!),
+                        TextButton(
+                          onPressed: appStore.startFirebase,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+            ),
+          );
+        }
         List<BusinessEvent> events = List<BusinessEvent>.from(appStore.events);
 
         events.sort((a, b) => a.startDate.compareTo(b.startDate));
@@ -283,22 +307,28 @@ class EventFormDialog extends StatefulWidget {
 }
 
 class _EventFormDialogState extends State<EventFormDialog> {
+  late final AppStore appStore;
   final formKey = GlobalKey<FormState>();
   final nameController = TextEditingController();
   final locationController = TextEditingController();
 
   late DateTime startDate;
   late DateTime endDate;
+  late final String requestId;
+  bool isSaving = false;
 
   @override
   void initState() {
     super.initState();
+    appStore = context.read<AppStore>();
 
     nameController.text = widget.event?.name ?? '';
     locationController.text = widget.event?.location ?? '';
-    startDate = widget.event?.startDate ?? DateTime.now();
-    endDate =
-        widget.event?.endDate ?? DateTime.now().add(const Duration(days: 2));
+    requestId = appStore.eventService.newRequestId();
+    startDate = appStore.dateOnly(widget.event?.startDate ?? DateTime.now());
+    endDate = appStore.dateOnly(
+      widget.event?.endDate ?? DateTime.now().add(const Duration(days: 2)),
+    );
   }
 
   @override
@@ -309,6 +339,7 @@ class _EventFormDialogState extends State<EventFormDialog> {
   }
 
   Future<void> chooseDate(bool chooseStart) async {
+    if (isSaving) return;
     DateTime? selectedDate = await showDatePicker(
       context: context,
       initialDate: chooseStart ? startDate : endDate,
@@ -316,7 +347,7 @@ class _EventFormDialogState extends State<EventFormDialog> {
       lastDate: DateTime(2100),
     );
 
-    if (selectedDate == null) return;
+    if (!mounted || selectedDate == null) return;
 
     setState(() {
       if (chooseStart) {
@@ -331,6 +362,7 @@ class _EventFormDialogState extends State<EventFormDialog> {
   }
 
   Future<void> saveEvent() async {
+    if (isSaving) return;
     if (!formKey.currentState!.validate()) return;
 
     if (endDate.isBefore(startDate)) {
@@ -352,12 +384,10 @@ class _EventFormDialogState extends State<EventFormDialog> {
       closedAt: widget.event?.closedAt,
     );
 
+    setState(() => isSaving = true);
     try {
       if (widget.event == null) {
-        await appStore.createEvent(
-          event,
-          DateTime.now().microsecondsSinceEpoch.toString(),
-        );
+        await appStore.createEvent(event, requestId);
       } else {
         await appStore.updateEvent(event);
       }
@@ -368,6 +398,8 @@ class _EventFormDialogState extends State<EventFormDialog> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => isSaving = false);
     }
   }
 
@@ -459,11 +491,17 @@ class _EventFormDialogState extends State<EventFormDialog> {
                     width: double.infinity,
                     height: 45,
                     child: FilledButton(
-                      onPressed: saveEvent,
+                      onPressed: isSaving ? null : saveEvent,
                       style: FilledButton.styleFrom(
                         backgroundColor: const Color(0xFF285D4D),
                       ),
-                      child: Text(isEditing ? 'Save Changes' : 'Create Event'),
+                      child: Text(
+                        isSaving
+                            ? 'Saving...'
+                            : isEditing
+                            ? 'Save Changes'
+                            : 'Create Event',
+                      ),
                     ),
                   ),
                   SizedBox(
@@ -483,12 +521,16 @@ class _EventFormDialogState extends State<EventFormDialog> {
                       ),
                       const SizedBox(width: 8),
                       FilledButton(
-                        onPressed: saveEvent,
+                        onPressed: isSaving ? null : saveEvent,
                         style: FilledButton.styleFrom(
                           backgroundColor: const Color(0xFF285D4D),
                         ),
                         child: Text(
-                          isEditing ? 'Save Changes' : 'Create Event',
+                          isSaving
+                              ? 'Saving...'
+                              : isEditing
+                              ? 'Save Changes'
+                              : 'Create Event',
                         ),
                       ),
                     ],

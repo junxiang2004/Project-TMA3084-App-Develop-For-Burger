@@ -1,10 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
-import '../services/business_event_services.dart';
-import '../services/sales_service.dart';
-import 'models.dart';
+import 'business_event_service.dart';
+import 'sales_service.dart';
+import '../models/business_event.dart';
+import '../models/product.dart';
+import '../models/receipt.dart';
+import '../models/sale_item.dart';
 
 class AppStore extends ChangeNotifier {
   AppStore({BusinessEventService? eventService, SalesService? salesService})
@@ -29,95 +32,73 @@ class AppStore extends ChangeNotifier {
   StreamSubscription<Map<String, int>>? costSubscription;
   StreamSubscription<List<Receipt>>? receiptSubscription;
 
-  final List<Product> defaultProducts = [
-    Product(
-      id: 'P001',
-      name: 'Holly Classic',
-      sellingPriceCents: 1200,
-      isActive: true,
-    ),
-    Product(
-      id: 'P002',
-      name: 'Cheesy Holly',
-      sellingPriceCents: 1450,
-      isActive: true,
-    ),
-    Product(
-      id: 'P003',
-      name: 'Crispy Chicken',
-      sellingPriceCents: 1100,
-      isActive: true,
-    ),
-    Product(
-      id: 'P004',
-      name: 'Double Trouble',
-      sellingPriceCents: 1900,
-      isActive: true,
-    ),
-  ];
-
-  final Map<String, int> defaultProductCosts = {
-    'P001': 450,
-    'P002': 600,
-    'P003': 500,
-    'P004': 800,
-  };
+  final Set<String> _loaded = {};
+  final Map<String, String> _loadErrors = {};
+  bool _disposed = false;
+  bool _starting = false;
 
   Future<void> startFirebase() async {
+    if (_starting || _disposed) return;
+    _starting = true;
     try {
-      await salesService.addDefaultProductsIfMissing(
-        defaultProducts,
-        defaultProductCosts,
-      );
-
+      await Future.wait([
+        if (eventSubscription != null) eventSubscription!.cancel(),
+        if (productSubscription != null) productSubscription!.cancel(),
+        if (costSubscription != null) costSubscription!.cancel(),
+        if (receiptSubscription != null) receiptSubscription!.cancel(),
+      ]);
+      if (_disposed) return;
+      _loaded.clear();
+      _loadErrors.clear();
+      isLoading = true;
+      loadError = null;
+      notifyListeners();
       eventSubscription = eventService.getEvents().listen((data) {
         events
           ..clear()
           ..addAll(data);
-
-        finishLoading();
-      }, onError: (error) => handleError(error));
-
+        finishLoading('events');
+      }, onError: (Object error) => handleError('events', error));
       productSubscription = salesService.getProducts().listen((data) {
         products
           ..clear()
           ..addAll(data);
-
-        finishLoading();
-      }, onError: (error) => handleError(error));
-
+        finishLoading('products');
+      }, onError: (Object error) => handleError('products', error));
       costSubscription = salesService.getProductCosts().listen((data) {
         productCosts
           ..clear()
           ..addAll(data);
-
-        notifyListeners();
-      }, onError: (error) => handleError(error));
-
+        finishLoading('costs');
+      }, onError: (Object error) => handleError('costs', error));
       receiptSubscription = salesService.getReceipts().listen((data) {
         receipts
           ..clear()
           ..addAll(data);
-
-        finishLoading();
-      }, onError: (error) => handleError(error));
-    } catch (e) {
-      handleError(e);
+        finishLoading('receipts');
+      }, onError: (Object error) => handleError('receipts', error));
+    } catch (error) {
+      handleError('connection', error);
+    } finally {
+      _starting = false;
     }
   }
 
-  void finishLoading() {
-    isLoading = false;
-    loadError = null;
-    notifyListeners();
+  void finishLoading(String source) {
+    _loaded.add(source);
+    _loadErrors.remove(source);
+    updateLoading();
   }
 
-  void handleError(Object error) {
-    isLoading = false;
-    loadError = error.toString();
+  void handleError(String source, Object error) {
+    _loadErrors[source] = 'Could not load $source: $error';
+    updateLoading();
+  }
 
-    debugPrint('Firebase error: $error');
-
+  void updateLoading() {
+    if (_disposed) return;
+    loadError = _loadErrors.isEmpty ? null : _loadErrors.values.first;
+    isLoading = _loaded.length < 4 && _loadErrors.isEmpty;
     notifyListeners();
   }
 
@@ -211,20 +192,25 @@ class AppStore extends ChangeNotifier {
     }
   }
 
-  Future<void> createEvent(BusinessEvent event, String requestId) async {
-    await eventService.addEvent(event);
+  Future<BusinessEvent> createEvent(
+    BusinessEvent event,
+    String requestId,
+  ) async {
+    final saved = await eventService.addEvent(event, requestId: requestId);
 
-    addOrUpdateEvent(event);
+    addOrUpdateEvent(saved);
 
     notifyListeners();
+    return saved;
   }
 
-  Future<void> updateEvent(BusinessEvent value) async {
-    await eventService.updateEvent(value);
+  Future<BusinessEvent> updateEvent(BusinessEvent value) async {
+    final saved = await eventService.updateEvent(value);
 
-    addOrUpdateEvent(value);
+    addOrUpdateEvent(saved);
 
     notifyListeners();
+    return saved;
   }
 
   Future<void> deleteEvent(String eventId) async {
@@ -240,75 +226,17 @@ class AppStore extends ChangeNotifier {
     List<SaleItem> items,
     String requestId,
   ) async {
-    Receipt? existing = await salesService.findReceiptByRequestId(requestId);
-
-    if (existing != null) {
-      if (existing.status == ReceiptStatus.active) {
-        addOrUpdateReceipt(existing);
-        return existing;
-      }
-
-      throw Exception('This sale has already been undone.');
-    }
-
-    BusinessEvent? event = eventById(eventId);
-
-    if (event == null) {
-      throw Exception('Event not found.');
-    }
-
-    if (!todaysEvents.any((item) => item.id == eventId)) {
-      throw Exception('Event is not active today.');
-    }
-
-    if (items.isEmpty) {
-      throw Exception('Please select products.');
-    }
-
-    List<ReceiptLine> receiptLines = [];
-
-    for (SaleItem item in items) {
-      if (item.quantity <= 0) {
-        throw Exception('Invalid product quantity.');
-      }
-
-      Product? product = productById(item.productId);
-
-      if (product == null || !product.isActive) {
-        throw Exception('Product is unavailable.');
-      }
-
-      int unitCost = productCosts[product.id] ?? 0;
-
-      receiptLines.add(
-        ReceiptLine(
-          productId: product.id,
-          productNameSnapshot: product.name,
-          quantity: item.quantity,
-          unitSellingPriceCents: product.sellingPriceCents,
-          lineCostCents: unitCost * item.quantity,
-        ),
-      );
-    }
-
-    String receiptId = 'HB-${DateTime.now().microsecondsSinceEpoch}';
-
-    Receipt newReceipt = Receipt(
-      id: receiptId,
-      eventId: eventId,
-      requestId: requestId,
-      soldAt: DateTime.now(),
-      status: ReceiptStatus.active,
-      items: receiptLines,
+    final saved = await salesService.recordSale(
+      eventId,
+      items,
+      requestId,
+      expectedPrices: {
+        for (final product in products) product.id: product.sellingPriceCents,
+      },
     );
-
-    await salesService.addReceipt(newReceipt);
-
-    addOrUpdateReceipt(newReceipt);
-
+    addOrUpdateReceipt(saved);
     notifyListeners();
-
-    return newReceipt;
+    return saved;
   }
 
   void addOrUpdateReceipt(Receipt receipt) {
@@ -321,40 +249,16 @@ class AppStore extends ChangeNotifier {
     }
   }
 
-  Future<void> undoSale(String receiptId) async {
-    Receipt? oldReceipt = receiptById(receiptId);
-
-    oldReceipt ??= await salesService.getReceipt(receiptId);
-
-    if (oldReceipt == null) {
-      throw Exception('Receipt not found.');
-    }
-
-    if (oldReceipt.status == ReceiptStatus.voided) {
-      throw Exception('Receipt has already been undone.');
-    }
-
-    DateTime undoTime = DateTime.now();
-
-    await salesService.undoReceipt(receiptId, undoTime);
-
-    Receipt updatedReceipt = Receipt(
-      id: oldReceipt.id,
-      eventId: oldReceipt.eventId,
-      requestId: oldReceipt.requestId,
-      soldAt: oldReceipt.soldAt,
-      status: ReceiptStatus.voided,
-      voidedAt: undoTime,
-      items: oldReceipt.items,
-    );
-
-    addOrUpdateReceipt(updatedReceipt);
-
+  Future<Receipt> undoSale(String receiptId) async {
+    final saved = await salesService.undoReceipt(receiptId, DateTime.now());
+    addOrUpdateReceipt(saved);
     notifyListeners();
+    return saved;
   }
 
   @override
   void dispose() {
+    _disposed = true;
     eventSubscription?.cancel();
     productSubscription?.cancel();
     costSubscription?.cancel();

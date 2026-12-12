@@ -1,27 +1,4 @@
-enum EventStatus { open, closed }
-
 enum ReceiptStatus { active, voided }
-
-class Product {
-  final String id;
-  final String name;
-  final int sellingPriceCents;
-  bool isActive;
-
-  Product({
-    required this.id,
-    required this.name,
-    required this.sellingPriceCents,
-    this.isActive = true,
-  });
-}
-
-class SaleItem {
-  final String productId;
-  final int quantity;
-
-  SaleItem({required this.productId, required this.quantity});
-}
 
 class ReceiptLine {
   final String productId;
@@ -77,24 +54,4 @@ class Receipt {
     }
     return total;
   }
-}
-
-class BusinessEvent {
-  String? id;
-  String name;
-  String? location;
-  DateTime startDate;
-  DateTime endDate;
-  EventStatus status;
-  DateTime? closedAt;
-
-  BusinessEvent({
-    this.id,
-    required this.name,
-    this.location,
-    required this.startDate,
-    required this.endDate,
-    this.status = EventStatus.open,
-    this.closedAt,
-  });
 }
