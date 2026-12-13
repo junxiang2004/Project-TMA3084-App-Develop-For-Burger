@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'firebase_options.dart';
 import 'shared/common_ui.dart';
 
+import 'screens/FR-06/finance_pages.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -49,7 +51,15 @@ class MyApp extends StatelessWidget {
         navigationIndex: 3,
         child: _MoreMenu(),
       ),
-      for (final destination in _moreDestinations)
+      '/event-finances': (_) => _NavigationPage(
+        title: 'Event finances',
+        navigationIndex: 3,
+        showBackButton: true,
+        child: EventFinancesPage(),
+      ),
+      for (final destination in _moreDestinations.where(
+        (d) => d.$2 != '/event-finances',
+      ))
         destination.$2: (_) => _NavigationPage(
           title: destination.$1,
           navigationIndex: 3,

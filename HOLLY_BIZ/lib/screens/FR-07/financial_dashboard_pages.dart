@@ -1,3 +1,5 @@
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/BusinessEvent.dart';
@@ -22,92 +24,133 @@ class _FinancialDashboardPagesState extends State<FinancialDashboardPages> {
   BusinessEvent? selectedEvent;
   bool isAllEvents = false;
 
-  // String _eventLabel(BusinessEvent event) {
-  //   final title = event.name?.trim();
-  //   return (title == null || title.isEmpty) ? "Unnamed Event" : title;
-  // }
+  String _eventLabel(BusinessEvent event) {
+    final title = event.name?.trim();
+    return (title == null || title.isEmpty) ? "Unnamed Event" : title;
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text("Overview")),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            Row(
-              children: [
-                // DropdownButton<BusinessEvent>(
-                //   padding: EdgeInsets.all(16),
-                //   value: selectedEvent,
-                //   icon: const Icon(Icons.keyboard_arrow_down),
-                //   items: defaultEvent.map<DropdownMenuItem<BusinessEvent>>( (BusinessEvent name) {
-                //     return DropdownMenuItem<BusinessEvent>(
-                //       value: name,
-                //       child: Text(_eventLabel(name))
-                //     );
-                //   }).toList(),
-                //   onChanged: (BusinessEvent? value) {
-                //     setState(() {
-                //       selectedEvent = value;
-                //     });
-                //   }
-                // ),
-              ],
-            ),
-            SizedBox(height: 15),
-            Card(
+      body: StreamBuilder<List<BusinessEvent>>(
+        stream: eventService.getEvents(),
+        builder: (context, eventSnapshot) {
+          if (eventSnapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (eventSnapshot.hasError) {
+            return Center(child: Text("Error: ${eventSnapshot.error}"));
+          }
+          final events = eventSnapshot.data ?? [];
+          if (events.isEmpty) {
+            return const Center(child: Text("No Events available"));
+          }
+
+          BusinessEvent? currentEvent;
+
+          for (final event in events) {
+            if (event.id == selectedEvent?.id) {
+              currentEvent = event;
+              break;
+            }
+          }
+
+          currentEvent ??= events.first;
+
+          return Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: SingleChildScrollView(
               child: Column(
                 children: [
-                  Text("Total Revenue", style: TextStyle(fontSize: 16)),
-                  Text(
-                    "RM 0.00",
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+                  SizedBox(height: 15),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8F9F8),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: const Color(0xFFE2E5E2),
+                        width: 1,
+                      ),
+                    ),
+                    child: DropdownButton<BusinessEvent>(
+                      underline: const SizedBox.shrink(),
+                      isExpanded: true,
+                      value: currentEvent,
+                      items: events.map((event) {
+                        return DropdownMenuItem(
+                          value: event,
+                          child: Text(_eventLabel(event)),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          selectedEvent = value;
+                        });
+                      },
+                    ),
+                  ),
+                  SizedBox(height: 15),
+                  Row(
+                    //mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Card(
+                          child: Padding(
+                            padding: EdgeInsets.all(10),
+                            child: Column(
+                              children: [
+                                Text(
+                                  "Total Revenue",
+                                  style: TextStyle(fontSize: 13),
+                                ),
+                                Text(
+                                  "RM 0.00",
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Card(
+                          child: Padding(
+                            padding: EdgeInsets.all(10),
+                            child: Column(
+                              children: [
+                                Text(
+                                  "Net Profit",
+                                  style: TextStyle(fontSize: 13),
+                                ),
+                                Text(
+                                  "RM 0.00",
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 20),
+                  SizedBox(
+                    height: 400,
+                    child: BarChart(BarChartData(maxY: 1000, minY: 0)),
                   ),
                 ],
               ),
             ),
-            SizedBox(height: 15),
-            Card(
-              child: Column(
-                children: [
-                  Text("Net Profit", style: TextStyle(fontSize: 16)),
-                  Text(
-                    "RM 0.00",
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
-                  ),
-                  Text("Net Profit Margin"),
-                ],
-              ),
-            ),
-            SizedBox(height: 15),
-            Card(
-              child: Column(
-                children: [
-                  Text("Products Sold", style: TextStyle(fontSize: 16)),
-                  Text(
-                    "0",
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
-                  ),
-                  Text("Across the Selected Events"),
-                ],
-              ),
-            ),
-            Card(
-              child: Column(
-                children: [
-                  Text("Operating Expenses", style: TextStyle(fontSize: 16)),
-                  Text(
-                    "RM 0.00",
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
-                  ),
-                ],
-              ),
-            ),
-            Card(
-              // Bar chart
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
