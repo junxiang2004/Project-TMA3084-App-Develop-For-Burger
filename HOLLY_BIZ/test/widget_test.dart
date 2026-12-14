@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:holly_biz_demo/main.dart';
+import 'package:holly_biz/main.dart';
+import 'package:holly_biz/providers/app_store.dart';
+import 'package:provider/provider.dart';
+
+Widget buildTestApp([Widget? child]) => ChangeNotifierProvider<AppStore>(
+  create: (_) => AppStore(),
+  child: child ?? const MyApp(),
+);
 
 Future<void> selectTab(WidgetTester tester, String label) async {
   await tester.tap(
@@ -16,13 +23,13 @@ void main() {
   testWidgets('Tabs select empty module destinations without stacking routes', (
     tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(buildTestApp());
     await tester.pumpAndSettle();
     for (final destination in [
-      ('Home', '/', 0),
-      ('Sales', '/sales', 1),
-      ('Stock', '/inventory', 2),
-      ('Home', '/home', 0),
+      ('Home', '/', 0, true),
+      ('Sales', '/sales', 1, true),
+      ('Stock', '/inventory', 2, false),
+      ('Home', '/home', 0, true),
     ]) {
       await selectTab(tester, destination.$1);
       expect(ModalRoute.of(pageContext(tester))!.settings.name, destination.$2);
@@ -30,10 +37,14 @@ void main() {
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
         destination.$3,
       );
-      expect(
-        tester.widget<Scaffold>(find.byType(Scaffold)).body,
-        isA<SizedBox>(),
-      );
+      if (destination.$4) {
+        expect(
+          tester.widget<Scaffold>(find.byType(Scaffold)).body,
+          isA<SizedBox>(),
+        );
+      } else {
+        expect(find.text('Inventory'), findsOneWidget);
+      }
       expect(find.byTooltip('Back'), findsNothing);
       expect(Navigator.of(pageContext(tester)).canPop(), isFalse);
     }
@@ -44,26 +55,30 @@ void main() {
   testWidgets('Every More destination opens and Back returns to its menu', (
     tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(buildTestApp());
     await tester.pumpAndSettle();
     await selectTab(tester, 'More');
     for (final destination in [
-      ('Product costing', '/product-costing'),
-      ('Event finances', '/event-finances'),
-      ('Financial records', '/financial-records'),
-      ('Performance', '/performance'),
-      ('Compare events', '/compare-events'),
-      ('AI insights', '/ai-insights'),
-      ('Settings', '/settings'),
+      ('Product costing', '/product-costing', false),
+      ('Event finances', '/event-finances', true),
+      ('Financial records', '/financial-records', true),
+      ('Performance', '/performance', true),
+      ('Compare events', '/compare-events', true),
+      ('AI insights', '/ai-insights', true),
+      ('Settings', '/settings', true),
     ]) {
       await tester.scrollUntilVisible(find.text(destination.$1), 120);
       await tester.tap(find.text(destination.$1));
       await tester.pumpAndSettle();
       expect(ModalRoute.of(pageContext(tester))!.settings.name, destination.$2);
-      expect(
-        tester.widget<Scaffold>(find.byType(Scaffold)).body,
-        isA<SizedBox>(),
-      );
+      if (destination.$3) {
+        expect(
+          tester.widget<Scaffold>(find.byType(Scaffold)).body,
+          isA<SizedBox>(),
+        );
+      } else {
+        expect(find.text('Product costing'), findsOneWidget);
+      }
       expect(
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
         3,
@@ -77,7 +92,7 @@ void main() {
   testWidgets('Subpage navigation can return to More or reset to Home', (
     tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(buildTestApp());
     await tester.pumpAndSettle();
     await selectTab(tester, 'More');
     await tester.tap(find.text('Product costing'));
@@ -101,8 +116,8 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
-      MaterialApp(
-        home: MediaQuery(
+      buildTestApp(
+        MediaQuery(
           data: const MediaQueryData(
             size: Size(320, 640),
             textScaler: TextScaler.linear(2),
