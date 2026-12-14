@@ -6,7 +6,7 @@ import '../../models/inventory_models.dart';
 import '../../providers/app_store.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/formatters.dart';
-import '../../widgets/secondary_app_bar.dart';
+import '../../shared/common_ui.dart';
 import 'stock_batch_editor_page.dart';
 
 const Color _kBackgroundWhite = Color(0xFFFFFFFF);

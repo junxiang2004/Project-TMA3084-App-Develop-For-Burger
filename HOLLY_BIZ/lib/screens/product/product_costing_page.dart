@@ -7,7 +7,7 @@ import '../../providers/app_store.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/formatters.dart';
 import '../../widgets/product_picker_page.dart';
-import '../../widgets/secondary_app_bar.dart';
+import '../../shared/common_ui.dart';
 import 'product_editor_page.dart';
 
 const Color _kPrimaryGreen = Color(0xFF23533A);
