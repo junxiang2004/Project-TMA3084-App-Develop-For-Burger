@@ -1,20 +1,20 @@
-import 'FinancialEntry.dart';
+import 'financial_entry.dart';
 
 class FinancialSummary {
   String? eventId;
-  int? salesRevenueCents;
-  int? additionalIncomeCents;
-  int? operatingExpenseCents;
-  int? cogsCents;
-  int? receiptCount;
+  int salesRevenueCents;
+  int additionalIncomeCents;
+  int operatingExpenseCents;
+  int cogsCents;
+  int receiptCount;
 
   FinancialSummary({
     this.eventId,
-    this.salesRevenueCents,
-    this.additionalIncomeCents,
-    this.operatingExpenseCents,
-    this.cogsCents,
-    this.receiptCount,
+    required this.salesRevenueCents,
+    required this.additionalIncomeCents,
+    required this.operatingExpenseCents,
+    required this.cogsCents,
+    required this.receiptCount,
   });
 
   @override
@@ -27,7 +27,7 @@ class FinancialSummary {
     for (final entry in entries) {
       if (entry.eventId == eventId &&
           entry.type == EntryType.additionalIncome) {
-        total += entry.amountCents ?? 0;
+        total += entry.amountCents;
       }
     }
     return total;
@@ -38,28 +38,18 @@ class FinancialSummary {
     for (final entry in entries) {
       if (entry.eventId == eventId &&
           entry.type == EntryType.operatingExpense) {
-        total += entry.amountCents ?? 0;
+        total += entry.amountCents;
       }
     }
     return total;
   }
 
-  int totalIncomeCents(
-    int saleIncome,
-    int additionalIncome, {
-    List<FinancialEntry> entries = const [],
-  }) {
-    return saleIncome +
-        additionalIncome +
-        entriesAdditionalIncomeCents(entries);
+  int totalIncomeCents(int saleIncome, int additionalIncome) {
+    return saleIncome + additionalIncome;
   }
 
-  int totalExpensesCents(
-    int cogs,
-    int operatingExpense, {
-    List<FinancialEntry> entries = const [],
-  }) {
-    return cogs + operatingExpense + entriesOperatingExpenseCents(entries);
+  int totalExpensesCents(int cogs, int operatingExpense) {
+    return cogs + operatingExpense;
   }
 
   int profitCents(int profits, int expenses) {

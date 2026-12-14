@@ -3,20 +3,20 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 enum EntryType { additionalIncome, operatingExpense }
 
 class FinancialEntry {
-  String? id;
-  String? eventId;
-  EntryType? type;
+  String id;
+  String eventId;
+  EntryType type;
   String? label;
-  int? amountCents;
-  DateTime? occurredAt;
+  int amountCents;
+  DateTime occurredAt;
 
   FinancialEntry({
-    this.id,
-    this.eventId,
-    this.type,
+    required this.id,
+    required this.eventId,
+    required this.type,
     this.label,
-    this.amountCents,
-    this.occurredAt,
+    required this.amountCents,
+    required this.occurredAt,
   });
 
   @override
@@ -26,10 +26,10 @@ class FinancialEntry {
 
   Map<String, dynamic> toMap() {
     return {
-      'type': type?.name,
+      'type': type.name,
       'label': label,
       'amountCents': amountCents,
-      'occurredAt': occurredAt == null ? null : Timestamp.fromDate(occurredAt!),
+      'occurredAt': Timestamp.fromDate(occurredAt),
     };
   }
 
@@ -47,7 +47,7 @@ class FinancialEntry {
       ),
       label: map['label'],
       amountCents: map['amountCents'],
-      occurredAt: (map['occurredAt'] as Timestamp?)?.toDate(),
+      occurredAt: (map['occurredAt'] as Timestamp).toDate(),
     );
   }
 }
