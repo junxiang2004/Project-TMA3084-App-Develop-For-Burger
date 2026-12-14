@@ -23,7 +23,7 @@ void main() {
   testWidgets('Tabs select empty module destinations without stacking routes', (
     tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(buildTestApp());
     await tester.pumpAndSettle();
     for (final destination in [
       ('Home', '/', 0, true),
@@ -55,7 +55,7 @@ void main() {
   testWidgets('Every More destination opens and Back returns to its menu', (
     tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(buildTestApp());
     await tester.pumpAndSettle();
     await selectTab(tester, 'More');
     for (final destination in [
@@ -92,7 +92,7 @@ void main() {
   testWidgets('Subpage navigation can return to More or reset to Home', (
     tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(buildTestApp());
     await tester.pumpAndSettle();
     await selectTab(tester, 'More');
     await tester.tap(find.text('Product costing'));

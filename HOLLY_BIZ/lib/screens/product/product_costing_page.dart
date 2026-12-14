@@ -186,6 +186,7 @@ class ProductCostingPageState extends State<ProductCostingPage> {
     return Scaffold(
       backgroundColor: _kBackgroundWhite,
       appBar: const SecondaryAppBar(title: 'Product costing'),
+      bottomNavigationBar: const MainNavigationBar(selectedIndex: 3),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),

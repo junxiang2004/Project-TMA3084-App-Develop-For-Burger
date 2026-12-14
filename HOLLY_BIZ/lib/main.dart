@@ -55,6 +55,13 @@ class MyApp extends StatelessWidget {
         navigationIndex: 3,
         child: _MoreMenu(),
       ),
+      for (final destination in _moreDestinations)
+        if (destination.$2 != '/product-costing')
+          destination.$2: (_) => Scaffold(
+            appBar: SecondaryAppBar(title: destination.$1),
+            bottomNavigationBar: const MainNavigationBar(selectedIndex: 3),
+            body: const SizedBox.expand(),
+          ),
     },
   );
 }

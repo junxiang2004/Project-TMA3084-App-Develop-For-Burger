@@ -161,7 +161,7 @@ class InventoryPageState extends State<InventoryPage> {
 
     return Scaffold(
       backgroundColor: _kBackgroundWhite,
-      appBar: const SecondaryAppBar(title: 'Inventory'),
+      appBar: const SecondaryAppBar(title: 'Inventory', showBackButton: false),
       bottomNavigationBar: const MainNavigationBar(selectedIndex: 2),
       body: SafeArea(
         child: SingleChildScrollView(
