@@ -155,6 +155,7 @@ class ProductCostingPageState extends State<ProductCostingPage> {
         backgroundColor: _kBackgroundWhite,
         appBar: SecondaryAppBar(title: 'Product costing'),
         body: Center(child: CircularProgressIndicator(color: _kPrimaryGreen)),
+        bottomNavigationBar: MainNavigationBar(selectedIndex: 3),
       );
     }
 
@@ -162,6 +163,7 @@ class ProductCostingPageState extends State<ProductCostingPage> {
       return Scaffold(
         backgroundColor: _kBackgroundWhite,
         appBar: const SecondaryAppBar(title: 'Product costing'),
+        bottomNavigationBar: const MainNavigationBar(selectedIndex: 3),
         body: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
           child: Column(
