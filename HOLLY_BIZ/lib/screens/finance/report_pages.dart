@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/business_event.dart';
 import '../../models/financial_summary.dart';
+import '../../models/enums.dart';
 
 import '../../services/business_event_service.dart';
 import '../../services/financial_entry_service.dart';

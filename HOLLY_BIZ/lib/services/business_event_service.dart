@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/business_event.dart';
+import '../../models/enums.dart';
 
 class BusinessEventService {
   BusinessEventService({FirebaseFirestore? db})

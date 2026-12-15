@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/financial_summary.dart';
-import '../models/financial_entry.dart';
+import '../../models/enums.dart';
 
 class FinancialSummaryService {
   FinancialSummaryService({FirebaseFirestore? db})

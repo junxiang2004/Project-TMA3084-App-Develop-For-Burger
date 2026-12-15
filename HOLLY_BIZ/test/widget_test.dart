@@ -60,9 +60,9 @@ void main() {
     await selectTab(tester, 'More');
     for (final destination in [
       ('Product costing', '/product-costing', false),
-      ('Event finances', '/event-finances', true),
+      ('Event finances', '/event-finances', false),
       ('Financial records', '/financial-records', true),
-      ('Performance', '/performance', true),
+      ('Performance', '/performance', false),
       ('Compare events', '/compare-events', true),
       ('AI insights', '/ai-insights', true),
       ('Settings', '/settings', true),
@@ -77,7 +77,7 @@ void main() {
           isA<SizedBox>(),
         );
       } else {
-        expect(find.text('Product costing'), findsOneWidget);
+        expect(find.text(destination.$1), findsOneWidget);
       }
       expect(
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,

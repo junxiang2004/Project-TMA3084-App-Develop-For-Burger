@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-enum EntryType { additionalIncome, operatingExpense }
+import 'enums.dart';
 
 class FinancialEntry {
   String id;

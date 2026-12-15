@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:holly_biz_demo/main.dart';
+
+import '../../main.dart';
 
 import '../../services/business_event_service.dart';
 import '../../services/financial_entry_service.dart';
@@ -8,6 +9,7 @@ import 'financial_dashboard_pages.dart';
 import 'report_pages.dart';
 import '../../models/financial_entry.dart';
 import '../../models/business_event.dart';
+import '../../models/enums.dart';
 
 BusinessEventService eventService = BusinessEventService();
 FinancialEntryService entryService = FinancialEntryService();

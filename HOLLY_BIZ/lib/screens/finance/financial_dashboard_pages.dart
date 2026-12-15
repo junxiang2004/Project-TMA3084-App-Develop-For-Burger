@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:holly_biz_demo/models/financial_entry.dart';
-import 'package:holly_biz_demo/models/receipt.dart';
-import 'package:holly_biz_demo/services/sales_service.dart';
+
+import '../../models/financial_entry.dart';
+import '../../models/receipt.dart';
+import '../../services/sales_service.dart';
 
 import '../../models/business_event.dart';
+import '../../models/enums.dart';
 import 'bar_chart.dart';
 
 import '../../services/business_event_service.dart';

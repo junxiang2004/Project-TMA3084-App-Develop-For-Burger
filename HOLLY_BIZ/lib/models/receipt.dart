@@ -1,4 +1,4 @@
-enum ReceiptStatus { active, voided }
+import '../../models/enums.dart';
 
 class ReceiptLine {
   final String productId;

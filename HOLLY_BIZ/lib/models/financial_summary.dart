@@ -1,4 +1,5 @@
 import 'financial_entry.dart';
+import 'enums.dart';
 
 class FinancialSummary {
   String? eventId;

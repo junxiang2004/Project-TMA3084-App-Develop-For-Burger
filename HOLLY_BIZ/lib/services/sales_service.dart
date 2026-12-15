@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/product.dart';
 import '../models/receipt.dart';
 import '../models/sale_item.dart';
+import '../../models/enums.dart';
 
 class SalesService {
   SalesService({FirebaseFirestore? db})
