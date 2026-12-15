@@ -1,4 +1,4 @@
-enum EventStatus { open, closed }
+import 'enums.dart';
 
 class BusinessEvent {
   String? id;

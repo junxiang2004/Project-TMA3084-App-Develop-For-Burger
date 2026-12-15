@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/business_event.dart';
+import '../../models/enums.dart';
 import '../../models/receipt.dart';
 import '../../models/sale_item.dart';
 import '../../services/app_store.dart';
@@ -239,6 +240,9 @@ class RecordSalePage extends StatefulWidget {
 class _RecordSalePageState extends State<RecordSalePage> {
   late final AppStore appStore;
   Map<String, int> quantities = {};
+  final Map<String, int> selectedVersions = {};
+  final Map<String, int> selectedPrices = {};
+  String? cartNotice;
   String? selectedEventId;
   late String requestId;
   bool isSaving = false;
@@ -268,6 +272,39 @@ class _RecordSalePageState extends State<RecordSalePage> {
       if (!isSaving && !available.any((event) => event.id == selectedEventId)) {
         selectedEventId = available.length == 1 ? available.first.id : null;
       }
+      if (!isSaving) {
+        final removed = quantities.keys.where((id) {
+          final product = appStore.productById(id);
+          return product == null || !product.isActive;
+        }).toList();
+        if (removed.isNotEmpty) {
+          for (final id in removed) {
+            quantities.remove(id);
+            selectedVersions.remove(id);
+            selectedPrices.remove(id);
+          }
+          cartNotice = 'Unavailable products were removed. Review your order.';
+        }
+      }
+    });
+  }
+
+  bool get productChanged => quantities.keys.any((id) {
+    final product = appStore.productById(id);
+    return product == null ||
+        !product.isActive ||
+        product.version != selectedVersions[id] ||
+        product.sellingPriceCents != selectedPrices[id];
+  });
+
+  void reviewChanges() {
+    setState(() {
+      for (final id in quantities.keys) {
+        final product = appStore.productById(id)!;
+        selectedVersions[id] = product.version;
+        selectedPrices[id] = product.sellingPriceCents;
+      }
+      cartNotice = 'Updated prices and recipes accepted. Review the total before saving.';
     });
   }
 
@@ -279,13 +316,20 @@ class _RecordSalePageState extends State<RecordSalePage> {
 
   void changeQuantity(String productId, int change) {
     if (isSaving) return;
+    final product = appStore.productById(productId);
+    if (product == null || !product.isActive) return;
     setState(() {
       int current = quantities[productId] ?? 0;
       int newQuantity = current + change;
+
       if (newQuantity <= 0) {
         quantities.remove(productId);
+        selectedVersions.remove(productId);
+        selectedPrices.remove(productId);
       } else {
         quantities[productId] = newQuantity;
+        selectedVersions.putIfAbsent(productId, () => product.version);
+        selectedPrices.putIfAbsent(productId, () => product.sellingPriceCents);
       }
     });
   }
@@ -311,6 +355,10 @@ class _RecordSalePageState extends State<RecordSalePage> {
 
   Future<void> saveSale() async {
     if (isSaving) return;
+    if (appStore.isLoading || appStore.loadError != null || productChanged) {
+      refresh();
+      return;
+    }
     List<BusinessEvent> events = appStore.todaysEvents;
 
     if (events.isEmpty) {
@@ -333,7 +381,13 @@ class _RecordSalePageState extends State<RecordSalePage> {
     List<SaleItem> items = [];
     quantities.forEach((productId, quantity) {
       if (quantity > 0) {
-        items.add(SaleItem(productId: productId, quantity: quantity));
+        items.add(
+          SaleItem(
+            productId: productId,
+            quantity: quantity,
+            expectedProductVersion: selectedVersions[productId]!,
+          ),
+        );
       }
     });
 
@@ -369,7 +423,10 @@ class _RecordSalePageState extends State<RecordSalePage> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.toString())));
     } finally {
-      if (mounted) setState(() => isSaving = false);
+      if (mounted) {
+        setState(() => isSaving = false);
+        refresh();
+      }
     }
   }
 
@@ -388,6 +445,9 @@ class _RecordSalePageState extends State<RecordSalePage> {
         selectedEvent != null &&
         selectedEvent.status == EventStatus.open &&
         calculateTotal() > 0 &&
+        !appStore.isLoading &&
+        appStore.loadError == null &&
+        !productChanged &&
         !isSaving;
 
     return Scaffold(
@@ -471,6 +531,21 @@ class _RecordSalePageState extends State<RecordSalePage> {
                     'Select Products',
                     style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
                   ),
+                  if (cartNotice != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(cartNotice!),
+                    ),
+                  if (productChanged) ...[
+                    const Text(
+                      'A selected product changed. Review its updated price and recipe.',
+                    ),
+                    TextButton(
+                      onPressed: isSaving ? null : reviewChanges,
+                      child: const Text('Accept product updates'),
+                    ),
+                  ],
+                  if (appStore.loadError != null) Text(appStore.loadError!),
                   const SizedBox(height: 12),
                   Container(
                     width: double.infinity,
@@ -479,61 +554,69 @@ class _RecordSalePageState extends State<RecordSalePage> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Column(
-                      children: appStore.products.map((product) {
-                        int quantity = quantities[product.id] ?? 0;
+                      children: appStore.products
+                          .where(
+                            (product) => product.isActive && product.id != null,
+                          )
+                          .map((product) {
+                            int quantity = quantities[product.id] ?? 0;
 
-                        return Container(
-                          padding: EdgeInsets.all(isPhone ? 12 : 18),
-                          decoration: const BoxDecoration(
-                            border: Border(
-                              bottom: BorderSide(color: Color(0xFFE9EDEA)),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      product.name,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 5),
-                                    Text(
-                                      formatMoney(product.sellingPriceCents),
-                                      style: const TextStyle(
-                                        color: Colors.grey,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ],
+                            return Container(
+                              padding: EdgeInsets.all(isPhone ? 12 : 18),
+                              decoration: const BoxDecoration(
+                                border: Border(
+                                  bottom: BorderSide(color: Color(0xFFE9EDEA)),
                                 ),
                               ),
-                              if (quantity > 0) ...[
-                                quantityButton(
-                                  Icons.remove,
-                                  () => changeQuantity(product.id, -1),
-                                ),
-                                const SizedBox(width: 10),
-                                Text(
-                                  '$quantity',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          product.name,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 5),
+                                        Text(
+                                          formatMoney(
+                                            product.sellingPriceCents,
+                                          ),
+                                          style: const TextStyle(
+                                            color: Colors.grey,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 10),
-                              ],
-                              quantityButton(
-                                Icons.add,
-                                () => changeQuantity(product.id, 1),
+                                  if (quantity > 0) ...[
+                                    quantityButton(
+                                      Icons.remove,
+                                      () => changeQuantity(product.id!, -1),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Text(
+                                      '$quantity',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                  ],
+                                  quantityButton(
+                                    Icons.add,
+                                    () => changeQuantity(product.id!, 1),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                        );
-                      }).toList(),
+                            );
+                          })
+                          .toList(),
                     ),
                   ),
                 ],
@@ -839,11 +922,24 @@ class _UndoReceiptPageState extends State<UndoReceiptPage> {
   @override
   Widget build(BuildContext context) {
     bool isPhone = MediaQuery.of(context).size.width < 600;
-    Receipt? receipt = appStore.receiptById(receiptId);
+    final store = context.watch<AppStore>();
+    Receipt? receipt = store.receiptById(receiptId);
 
     if (receipt == null) {
       return const Scaffold(body: Center(child: Text('Receipt not found')));
     }
+
+    final event = store.eventById(receipt.eventId);
+    final blockedReason = receipt.status == ReceiptStatus.voided
+        ? 'This receipt has already been undone.'
+        : event == null
+        ? 'The original event is unavailable.'
+        : event.status != EventStatus.open
+        ? 'This event is closed. Its receipts cannot be undone.'
+        : receipt.items.isEmpty ||
+              receipt.items.any((line) => line.allocations.isEmpty)
+        ? 'This old receipt has no stock allocations. Automatic undo is unavailable.'
+        : null;
 
     int totalItems = 0;
     for (var item in receipt.items) {
@@ -869,13 +965,19 @@ class _UndoReceiptPageState extends State<UndoReceiptPage> {
               style: const TextStyle(color: Colors.grey),
             ),
             const SizedBox(height: 10),
-            const Text('This receipt will be marked as undone.'),
+            Text(
+              blockedReason ?? 'This receipt will be marked as undone and its original stock quantities and costs restored.',
+            ),
             const SizedBox(height: 25),
             SizedBox(
               width: isPhone ? double.infinity : 180,
               height: 45,
               child: OutlinedButton(
-                onPressed: isSaving
+                onPressed:
+                    isSaving ||
+                        blockedReason != null ||
+                        store.isLoading ||
+                        store.loadError != null
                     ? null
                     : () async {
                         if (isSaving) return;

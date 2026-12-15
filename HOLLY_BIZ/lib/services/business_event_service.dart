@@ -1,11 +1,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/business_event.dart';
+import 'financial_summary_service.dart';
+import '../models/enums.dart';
+import '../models/app_error.dart';
 
 class BusinessEventService {
   BusinessEventService({FirebaseFirestore? db})
     : _db = db ?? FirebaseFirestore.instance;
   final FirebaseFirestore _db;
+  late final _summaryService = FinancialSummaryService(db: _db);
   CollectionReference<Map<String, dynamic>> get events =>
       _db.collection('events');
   String newRequestId() => events.doc().id;
@@ -64,6 +68,7 @@ class BusinessEventService {
       }
       final data = {...values, 'requestId': ?requestId};
       transaction.set(ref, data);
+      _summaryService.createSummary(transaction, ref.id);
       return data;
     });
     event.id = ref.id;
@@ -86,6 +91,32 @@ class BusinessEventService {
     });
   }
 
+  Future<BusinessEvent> closeEvent(String eventId) => _db.runTransaction((
+    transaction,
+  ) async {
+    final ref = events.doc(eventId);
+    final saved = await transaction.get(ref);
+    if (!saved.exists) {
+      throw const AppError(code: 'missing-event', message: 'Event not found.');
+    }
+    final data = saved.data()!;
+    if (data['status']?.toString().toLowerCase() == 'closed') {
+      return fromMap(ref.id, data);
+    }
+    if (data['status']?.toString().toLowerCase() != 'open') {
+      throw const AppError(
+        code: 'invalid-event',
+        message: 'Event status is invalid.',
+      );
+    }
+    final changes = {
+      'status': 'Closed',
+      'closedAt': Timestamp.fromDate(DateTime.now()),
+    };
+    transaction.update(ref, changes);
+    return fromMap(ref.id, {...data, ...changes});
+  });
+
   Future<void> deleteEvent(String eventId) async {
     final links = await Future.wait([
       events.doc(eventId).collection('entries').limit(1).get(),
@@ -107,7 +138,10 @@ class BusinessEventService {
       final summary = await transaction.get(
         _db.collection('financialSummaries').doc(eventId),
       );
-      if (summary.exists) {
+      if (summary.exists &&
+          !FinancialSummaryService.initialValues.keys.every(
+            (field) => summary.data()?[field] == 0,
+          )) {
         throw Exception(
           'This event has a financial summary and cannot be deleted.',
         );
@@ -116,6 +150,7 @@ class BusinessEventService {
         throw Exception('This event has sales and cannot be deleted.');
       }
       transaction.delete(ref);
+      if (summary.exists) transaction.delete(summary.reference);
     });
   }
 }

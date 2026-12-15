@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/business_event.dart';
+import '../../models/enums.dart';
 import '../../services/app_store.dart';
 import '../../shared/common_ui.dart';
 
@@ -56,6 +57,41 @@ class EventPage extends StatelessWidget {
 
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Future<void> closeEvent(BuildContext context, BusinessEvent event) async {
+    final appStore = context.read<AppStore>();
+    if (event.id == null || event.status == EventStatus.closed) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Close Event'),
+        content: Text(
+          'Close ${event.name}? New sales and receipt undo will be disabled. This cannot be reopened here.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Close Event'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await appStore.closeEvent(event.id!);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Event closed')));
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.toString())));
     }
   }
 
@@ -166,6 +202,7 @@ class EventPage extends StatelessWidget {
                               onDelete: () {
                                 deleteEvent(context, event);
                               },
+                              onClose: () => closeEvent(context, event),
                             );
                           },
                         ),
@@ -184,6 +221,7 @@ class EventCard extends StatelessWidget {
   final bool isPhone;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback onClose;
 
   const EventCard({
     super.key,
@@ -191,6 +229,7 @@ class EventCard extends StatelessWidget {
     required this.isPhone,
     required this.onEdit,
     required this.onDelete,
+    required this.onClose,
   });
 
   @override
@@ -225,15 +264,29 @@ class EventCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text('Location: ${event.location ?? 'No location'}'),
+                  Text(
+                    'Status: ${event.status == EventStatus.open ? 'Open' : 'Closed'}',
+                  ),
                   const SizedBox(height: 5),
                   Text(
                     'Date: ${formatShortDate(event.startDate)} - '
                     '${formatShortDate(event.endDate)}',
                   ),
                   const Divider(height: 22),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
+                  Wrap(
+                    alignment: WrapAlignment.end,
                     children: [
+                      TextButton.icon(
+                        onPressed: event.status == EventStatus.open
+                            ? onClose
+                            : null,
+                        icon: const Icon(Icons.lock_outline, size: 18),
+                        label: Text(
+                          event.status == EventStatus.open
+                              ? 'Close Event'
+                              : 'Closed',
+                        ),
+                      ),
                       TextButton.icon(
                         onPressed: onEdit,
                         icon: const Icon(Icons.edit, size: 18),
@@ -271,6 +324,9 @@ class EventCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 5),
                         Text(event.location ?? 'No location'),
+                        Text(
+                          'Status: ${event.status == EventStatus.open ? 'Open' : 'Closed'}',
+                        ),
                         const SizedBox(height: 3),
                         Text(
                           '${formatShortDate(event.startDate)} - '
@@ -279,6 +335,13 @@ class EventCard extends StatelessWidget {
                         ),
                       ],
                     ),
+                  ),
+                  IconButton(
+                    onPressed: event.status == EventStatus.open
+                        ? onClose
+                        : null,
+                    tooltip: 'Close Event',
+                    icon: const Icon(Icons.lock_outline),
                   ),
                   IconButton(
                     onPressed: onEdit,

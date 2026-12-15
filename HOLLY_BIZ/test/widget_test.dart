@@ -11,6 +11,7 @@ import 'package:holly_biz_demo/services/sales_service.dart';
 import 'package:holly_biz_demo/services/app_store.dart';
 import 'package:holly_biz_demo/models/business_event.dart';
 import 'package:holly_biz_demo/models/receipt.dart';
+import 'package:holly_biz_demo/models/enums.dart';
 import 'package:holly_biz_demo/models/sale_item.dart';
 import 'package:holly_biz_demo/screens/EVENT/event_pages.dart';
 import 'package:holly_biz_demo/screens/SALES/sales_pages.dart';
@@ -26,7 +27,9 @@ void main() {
   late FakeFirebaseFirestore db;
   late SalesService sales;
   late BusinessEventService events;
-  final items = [SaleItem(productId: 'P001', quantity: 2)];
+  final items = [
+    SaleItem(productId: 'P001', quantity: 2, expectedProductVersion: 1),
+  ];
   setUp(() async {
     db = FakeFirebaseFirestore();
     sales = SalesService(db: db);
@@ -41,8 +44,31 @@ void main() {
     await db.collection('products').doc('P001').set({
       'name': 'Burger',
       'sellingPriceCents': 1200,
-      'costPriceCents': 450,
+      'version': 1,
+      'recipe': [
+        {
+          'ingredientId': 'ing_bun',
+          'quantityPerProduct': {'milliUnits': 1000, 'unit': 'pcs'},
+        },
+      ],
       'isActive': true,
+    });
+    await db.collection('ingredients').doc('ing_bun').set({
+      'id': 'ing_bun',
+      'name': 'Bun',
+      'unit': 'pcs',
+      'isActive': true,
+    });
+    await db.collection('stock_batches').doc('B-001').set({
+      'id': 'B-001',
+      'ingredientId': 'ing_bun',
+      'receivedQuantity': {'milliUnits': 20000, 'unit': 'pcs'},
+      'remainingQuantity': {'milliUnits': 20000, 'unit': 'pcs'},
+      'purchaseCostCents': 9000,
+      'remainingCostCents': 9000,
+      'receivedAt': now.subtract(const Duration(days: 1)).toIso8601String(),
+      'expiryDate': now.add(const Duration(days: 3)).toIso8601String(),
+      'version': 1,
     });
   });
 
@@ -110,6 +136,185 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  Future<void> openSalesForm(WidgetTester tester) async {
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => AppStore(eventService: events, salesService: sales),
+        child: const HollyBizApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Sales'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Record sale'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Inactive products stay out of the order menu', (tester) async {
+    await db.collection('products').doc('P001').update({'isActive': false});
+    await openSalesForm(tester);
+    expect(find.text('Burger'), findsNothing);
+    final save = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Save Sale'),
+    );
+    expect(save.onPressed, isNull);
+  });
+
+  testWidgets(
+    'Deleting a selected product clears the cart and another sale can proceed',
+    (tester) async {
+      final burger = (await db.collection('products').doc('P001').get())
+          .data()!;
+      await db.collection('products').doc('P002').set({
+        ...burger,
+        'name': 'Drink',
+      });
+      await openSalesForm(tester);
+      await tester.tap(find.byIcon(Icons.add).first);
+      await tester.pumpAndSettle();
+      expect(find.text('1 items'), findsOneWidget);
+      await db.collection('products').doc('P001').delete();
+      await tester.pumpAndSettle();
+      expect(find.text('Burger'), findsNothing);
+      expect(find.text('0 items'), findsOneWidget);
+      expect(
+        find.textContaining('Unavailable products were removed'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byIcon(Icons.add));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save Sale'));
+      await tester.pumpAndSettle();
+      expect((await db.collection('receipts').get()).docs.length, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Deactivating a selected product removes it without a stuck cart',
+    (tester) async {
+      await openSalesForm(tester);
+      await tester.tap(find.byIcon(Icons.add));
+      await tester.pumpAndSettle();
+      await db.collection('products').doc('P001').update({'isActive': false});
+      await tester.pumpAndSettle();
+      expect(find.text('Burger'), findsNothing);
+      expect(find.text('0 items'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Save Sale'),
+            )
+            .onPressed,
+        isNull,
+      );
+    },
+  );
+
+  testWidgets(
+    'Changed prices and versions require confirmation before a sale',
+    (tester) async {
+      await openSalesForm(tester);
+      await tester.tap(find.byIcon(Icons.add));
+      await tester.pumpAndSettle();
+      await db.collection('products').doc('P001').update({
+        'version': 2,
+        'sellingPriceCents': 1300,
+      });
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Save Sale'),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.text('Accept product updates'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Save Sale'),
+            )
+            .onPressed,
+        isNotNull,
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Save Sale'));
+      await tester.pumpAndSettle();
+      final receipt = sales.receiptFromMap(
+        (await db.collection('receipts').get()).docs.single.id,
+        (await db.collection('receipts').get()).docs.single.data(),
+      );
+      expect(receipt.items.single.unitSellingPriceCents, 1300);
+    },
+  );
+
+  testWidgets(
+    'Saving then undoing through the UI restores the original batch',
+    (tester) async {
+      await openSalesForm(tester);
+      await tester.tap(find.byIcon(Icons.add));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save Sale'));
+      await tester.pumpAndSettle();
+      final batchRef = db.collection('stock_batches').doc('B-001');
+      expect((await batchRef.get()).data()!['remainingCostCents'], 8550);
+      await tester.tap(find.text('Undo last receipt'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Undo Receipt'));
+      await tester.pumpAndSettle();
+      final batch = (await batchRef.get()).data()!;
+      expect(batch['remainingQuantity'], {'milliUnits': 20000, 'unit': 'pcs'});
+      expect(batch['remainingCostCents'], 9000);
+      expect(
+        (await db.collection('receipts').get()).docs.single.data()['status'],
+        'voided',
+      );
+    },
+  );
+
+  testWidgets('Closing an event through its dialog disables receipt undo', (
+    tester,
+  ) async {
+    await sales.recordSale('event001', items, 'before-close');
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => AppStore(eventService: events, salesService: sales),
+        child: const HollyBizApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Event'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Close Event'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Close Event'));
+    await tester.pumpAndSettle();
+    expect(
+      (await db.collection('events').doc('event001').get()).data()!['status'],
+      'Closed',
+    );
+    expect(find.text('Status: Closed'), findsOneWidget);
+    await tester.tap(find.byTooltip('Sales'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Undo last receipt'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('This event is closed. Its receipts cannot be undone.'),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<OutlinedButton>(
+            find.widgetWithText(OutlinedButton, 'Undo Receipt'),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   test('Sale stores historical prices, names and total line cost', () async {
     final saved = await sales.recordSale('event001', items, 'request001');
     expect(saved.totalRevenueCents(), 2400);
@@ -146,7 +351,7 @@ void main() {
     await sales.recordSale('event001', items, 'request001');
     await expectLater(
       sales.recordSale('event001', [
-        SaleItem(productId: 'P001', quantity: 3),
+        SaleItem(productId: 'P001', quantity: 3, expectedProductVersion: 1),
       ], 'request001'),
       throwsA(predicate((error) => error.toString().contains('another sale'))),
     );
@@ -263,14 +468,16 @@ void main() {
   );
 
   test('Missing cost, inactive product and changed quoted prices do not create receipts', () async {
-    await db.collection('products').doc('P001').update({
-      'costPriceCents': FieldValue.delete(),
+    await db.collection('stock_batches').doc('B-001').update({
+      'remainingCostCents': FieldValue.delete(),
     });
     await expectLater(
       sales.recordSale('event001', items, 'noCost'),
       throwsException,
     );
-    expect(await sales.getProductCosts().first, isEmpty);
+    await db.collection('stock_batches').doc('B-001').update({
+      'remainingCostCents': 9000,
+    });
     await db.collection('products').doc('P001').update({
       'costPriceCents': 450,
       'isActive': false,
@@ -298,8 +505,8 @@ void main() {
   test('Invalid quantities and duplicate product rows are rejected', () async {
     for (final invalid in [
       <SaleItem>[],
-      [SaleItem(productId: 'P001', quantity: 0)],
-      [SaleItem(productId: 'P001', quantity: -1)],
+      [SaleItem(productId: 'P001', quantity: 0, expectedProductVersion: 1)],
+      [SaleItem(productId: 'P001', quantity: -1, expectedProductVersion: 1)],
       [...items, ...items],
     ]) {
       await expectLater(

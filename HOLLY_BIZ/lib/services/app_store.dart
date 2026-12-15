@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'business_event_service.dart';
 import 'sales_service.dart';
 import '../models/business_event.dart';
+import '../models/enums.dart';
 import '../models/product.dart';
 import '../models/receipt.dart';
 import '../models/sale_item.dart';
@@ -20,7 +21,6 @@ class AppStore extends ChangeNotifier {
   final SalesService salesService;
 
   final List<Product> products = [];
-  final Map<String, int> productCosts = {};
   final List<BusinessEvent> events = [];
   final List<Receipt> receipts = [];
 
@@ -29,7 +29,6 @@ class AppStore extends ChangeNotifier {
 
   StreamSubscription<List<BusinessEvent>>? eventSubscription;
   StreamSubscription<List<Product>>? productSubscription;
-  StreamSubscription<Map<String, int>>? costSubscription;
   StreamSubscription<List<Receipt>>? receiptSubscription;
 
   final Set<String> _loaded = {};
@@ -44,7 +43,6 @@ class AppStore extends ChangeNotifier {
       await Future.wait([
         if (eventSubscription != null) eventSubscription!.cancel(),
         if (productSubscription != null) productSubscription!.cancel(),
-        if (costSubscription != null) costSubscription!.cancel(),
         if (receiptSubscription != null) receiptSubscription!.cancel(),
       ]);
       if (_disposed) return;
@@ -65,12 +63,6 @@ class AppStore extends ChangeNotifier {
           ..addAll(data);
         finishLoading('products');
       }, onError: (Object error) => handleError('products', error));
-      costSubscription = salesService.getProductCosts().listen((data) {
-        productCosts
-          ..clear()
-          ..addAll(data);
-        finishLoading('costs');
-      }, onError: (Object error) => handleError('costs', error));
       receiptSubscription = salesService.getReceipts().listen((data) {
         receipts
           ..clear()
@@ -98,7 +90,7 @@ class AppStore extends ChangeNotifier {
   void updateLoading() {
     if (_disposed) return;
     loadError = _loadErrors.isEmpty ? null : _loadErrors.values.first;
-    isLoading = _loaded.length < 4 && _loadErrors.isEmpty;
+    isLoading = _loaded.length < 3 && _loadErrors.isEmpty;
     notifyListeners();
   }
 
@@ -221,6 +213,13 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<BusinessEvent> closeEvent(String eventId) async {
+    final saved = await eventService.closeEvent(eventId);
+    addOrUpdateEvent(saved);
+    if (!_disposed) notifyListeners();
+    return saved;
+  }
+
   Future<Receipt> recordSale(
     String eventId,
     List<SaleItem> items,
@@ -231,7 +230,8 @@ class AppStore extends ChangeNotifier {
       items,
       requestId,
       expectedPrices: {
-        for (final product in products) product.id: product.sellingPriceCents,
+        for (final product in products)
+          if (product.id != null) product.id!: product.sellingPriceCents,
       },
     );
     addOrUpdateReceipt(saved);
@@ -261,7 +261,6 @@ class AppStore extends ChangeNotifier {
     _disposed = true;
     eventSubscription?.cancel();
     productSubscription?.cancel();
-    costSubscription?.cancel();
     receiptSubscription?.cancel();
 
     super.dispose();
