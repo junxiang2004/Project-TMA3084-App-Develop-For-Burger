@@ -1,16 +1,19 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'firebase_options.dart';
 import 'shared/common_ui.dart';
-
-import 'screens/finance/finance_pages.dart';
-import 'screens/finance/financial_dashboard_pages.dart';
+import 'screens/inventory/inventory_page.dart';
+import 'screens/product/product_costing_page.dart';
+import 'providers/app_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  runApp(const MyApp());
+  runApp(
+    ChangeNotifierProvider(create: (_) => AppStore(), child: const MyApp()),
+  );
 }
 
 const _moreDestinations = [
@@ -45,33 +48,20 @@ class MyApp extends StatelessWidget {
       '/home': (_) => const _NavigationPage(title: 'Home', navigationIndex: 0),
       '/sales': (_) =>
           const _NavigationPage(title: 'Sales', navigationIndex: 1),
-      '/inventory': (_) =>
-          const _NavigationPage(title: 'Inventory', navigationIndex: 2),
+      '/inventory': (_) => const InventoryPage(),
+      '/product-costing': (_) => const ProductCostingPage(),
       '/more': (_) => const _NavigationPage(
         title: 'More',
         navigationIndex: 3,
         child: _MoreMenu(),
       ),
-      '/event-finances': (_) => const _NavigationPage(
-        title: 'Event finances',
-        navigationIndex: 3,
-        showBackButton: true,
-        child: EventFinancesPage(),
-      ),
-      '/performance': (_) => const _NavigationPage(
-        title: 'Performance',
-        navigationIndex: 3,
-        showBackButton: true,
-        child: FinancialDashboardPages(),
-      ),
-      for (final destination in _moreDestinations.where(
-        (d) => d.$2 != '/event-finances' && d.$2 != '/performance',
-      ))
-        destination.$2: (_) => _NavigationPage(
-          title: destination.$1,
-          navigationIndex: 3,
-          showBackButton: true,
-        ),
+      for (final destination in _moreDestinations)
+        if (destination.$2 != '/product-costing')
+          destination.$2: (_) => Scaffold(
+            appBar: SecondaryAppBar(title: destination.$1),
+            bottomNavigationBar: const MainNavigationBar(selectedIndex: 3),
+            body: const SizedBox.expand(),
+          ),
     },
   );
 }
@@ -80,18 +70,16 @@ class _NavigationPage extends StatelessWidget {
   const _NavigationPage({
     required this.title,
     required this.navigationIndex,
-    this.showBackButton = false,
     this.child = const SizedBox.expand(),
   });
 
   final String title;
   final int navigationIndex;
-  final bool showBackButton;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: SecondaryAppBar(title: title, showBackButton: showBackButton),
+    appBar: SecondaryAppBar(title: title, showBackButton: false),
     bottomNavigationBar: MainNavigationBar(selectedIndex: navigationIndex),
     body: child,
   );
