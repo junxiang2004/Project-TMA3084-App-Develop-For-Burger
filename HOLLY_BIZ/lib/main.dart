@@ -45,7 +45,8 @@ class MyApp extends StatelessWidget {
       home: const _NavigationPage(title: 'Home', navigationIndex: 0),
       // Replace each empty destination with its owner's screen when integrating.
       routes: {
-        '/home': (_) => const _NavigationPage(title: 'Home', navigationIndex: 0),
+        '/home': (_) =>
+            const _NavigationPage(title: 'Home', navigationIndex: 0),
         '/sales': (_) =>
             const _NavigationPage(title: 'Sales', navigationIndex: 1),
         '/inventory': (_) => const InventoryPage(),
