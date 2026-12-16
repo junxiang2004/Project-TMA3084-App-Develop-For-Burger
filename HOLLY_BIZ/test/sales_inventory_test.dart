@@ -1,14 +1,14 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:holly_biz_demo/models/app_error.dart';
-import 'package:holly_biz_demo/models/business_event.dart';
-import 'package:holly_biz_demo/models/enums.dart';
-import 'package:holly_biz_demo/models/receipt.dart';
-import 'package:holly_biz_demo/models/sale_item.dart';
-import 'package:holly_biz_demo/services/business_event_service.dart';
-import 'package:holly_biz_demo/services/financial_summary_service.dart';
-import 'package:holly_biz_demo/services/sales_service.dart';
+import 'package:holly_biz/models/app_error.dart';
+import 'package:holly_biz/models/business_event.dart';
+import 'package:holly_biz/models/enums.dart';
+import 'package:holly_biz/models/receipt.dart';
+import 'package:holly_biz/models/sale_item.dart';
+import 'package:holly_biz/services/business_event_service.dart';
+import 'package:holly_biz/services/financial_summary_service.dart';
+import 'package:holly_biz/services/sales_service.dart';
 
 void main() {
   late FakeFirebaseFirestore db;

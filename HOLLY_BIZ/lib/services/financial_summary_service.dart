@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../models/enums.dart';
 import '../models/financial_summary.dart';
 import '../models/receipt.dart';
 
@@ -108,5 +109,39 @@ class FinancialSummaryService {
     await _summaries
         .doc(summary.eventId)
         .set(summary.toMap(), SetOptions(merge: true));
+  }
+
+  Future<void> applyEntryToSummary({
+    required String eventId,
+    required EntryType type,
+    required int amountCents,
+  }) async {
+    final String field = switch (type) {
+      EntryType.additionalIncome => 'additionalIncomeCents',
+      EntryType.operatingExpense => 'operatingExpenseCents',
+    };
+
+    // Older events may not have a complete summary yet.
+    await ensureSummary(eventId);
+    await _summaries.doc(eventId).set({
+      field: FieldValue.increment(amountCents),
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> revertEntryFromSummary({
+    required String eventId,
+    required EntryType type,
+    required int amountCents,
+  }) async {
+    final String field = switch (type) {
+      EntryType.additionalIncome => 'additionalIncomeCents',
+      EntryType.operatingExpense => 'operatingExpenseCents',
+    };
+
+    // Older events may not have a complete summary yet.
+    await ensureSummary(eventId);
+    await _summaries.doc(eventId).set({
+      field: FieldValue.increment(-amountCents),
+    }, SetOptions(merge: true));
   }
 }

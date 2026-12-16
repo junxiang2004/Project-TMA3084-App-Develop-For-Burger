@@ -1,4 +1,5 @@
 import 'financial_entry.dart';
+import 'enums.dart';
 
 class FinancialSummary {
   String? eventId;
@@ -27,7 +28,7 @@ class FinancialSummary {
     for (final entry in entries) {
       if (entry.eventId == eventId &&
           entry.type == EntryType.additionalIncome) {
-        total += entry.amountCents ?? 0;
+        total += entry.amountCents;
       }
     }
     return total;
@@ -38,28 +39,18 @@ class FinancialSummary {
     for (final entry in entries) {
       if (entry.eventId == eventId &&
           entry.type == EntryType.operatingExpense) {
-        total += entry.amountCents ?? 0;
+        total += entry.amountCents;
       }
     }
     return total;
   }
 
-  int totalIncomeCents(
-    int saleIncome,
-    int additionalIncome, {
-    List<FinancialEntry> entries = const [],
-  }) {
-    return saleIncome +
-        additionalIncome +
-        entriesAdditionalIncomeCents(entries);
+  int totalIncomeCents(int saleIncome, int additionalIncome) {
+    return saleIncome + additionalIncome;
   }
 
-  int totalExpensesCents(
-    int cogs,
-    int operatingExpense, {
-    List<FinancialEntry> entries = const [],
-  }) {
-    return cogs + operatingExpense + entriesOperatingExpenseCents(entries);
+  int totalExpensesCents(int cogs, int operatingExpense) {
+    return cogs + operatingExpense;
   }
 
   int profitCents(int profits, int expenses) {

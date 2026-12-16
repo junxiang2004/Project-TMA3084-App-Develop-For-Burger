@@ -26,21 +26,12 @@ class FinancialEntryService {
 
   Future<void> addEntry(FinancialEntry entry) async {
     final eventId = entry.eventId;
-    if (eventId == null) {
-      throw Exception("Event ID is required!");
-    }
-    final doc = entry.id == null
-        ? _entries(eventId).doc()
-        : _entries(eventId).doc(entry.id);
+    final doc = _entries(eventId).doc(entry.id);
     await doc.set(entry.toMap());
   }
 
   Future<void> updateEntry(FinancialEntry entry) async {
-    if (entry.eventId == null || entry.id == null) {
-      throw Exception('Entry ID and Event ID are required');
-    }
-
-    await _entries(entry.eventId!).doc(entry.id!).update(entry.toMap());
+    await _entries(entry.eventId).doc(entry.id).update(entry.toMap());
   }
 
   Future<void> deleteEntry(String eventId, String entryId) async {

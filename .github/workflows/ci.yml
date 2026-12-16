@@ -20,21 +20,10 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Generate Firebase configuration from repository secret
-        env:
-          FIREBASE_OPTIONS_DART: ${{ secrets.FIREBASE_OPTIONS_DART }}
-        run: |
-          if [ -z "$FIREBASE_OPTIONS_DART" ]; then
-            echo "FIREBASE_OPTIONS_DART is not configured."
-            exit 1
-          fi
-          printf '%s\n' "$FIREBASE_OPTIONS_DART" > lib/firebase_option.dart
-
       - name: Set Up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: '3.47.6'
           cache: true
 
       - name: Show Flutter Version
@@ -42,9 +31,6 @@ jobs:
 
       - name: Install Dependencies
         run: flutter pub get
-
-      - name: Format generated Firebase configuration
-        run: dart format lib/firebase_option.dart
 
       - name: Check Dart Formatting
         run: dart format --output=none --set-exit-if-changed .
