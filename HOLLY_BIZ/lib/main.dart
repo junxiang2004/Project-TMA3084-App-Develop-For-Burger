@@ -3,20 +3,37 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'firebase_options.dart';
-import 'providers/app_store.dart';
-import 'screens/finance/finance_pages.dart';
-import 'screens/finance/financial_dashboard_pages.dart';
+import 'shared/common_ui.dart';
 import 'screens/inventory/inventory_page.dart';
 import 'screens/product/product_costing_page.dart';
-import 'shared/common_ui.dart';
+import 'screens/finance/finance_pages.dart';
+import 'screens/finance/financial_dashboard_pages.dart';
+import 'screens/finance/report_pages.dart' show FinancialRecordsPage;
+import 'models/business_event.dart';
+import 'services/business_event_service.dart';
+import 'providers/app_store.dart' as inventory;
+import 'services/app_store.dart' as sales;
+import 'screens/SALES/sales_pages.dart';
+import 'screens/EVENT/event_pages.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  runApp(const MyApp());
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<inventory.AppStore>(
+          create: (_) => inventory.AppStore(),
+        ),
+        ChangeNotifierProvider<sales.AppStore>(create: (_) => sales.AppStore()),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 const _moreDestinations = [
+  ('Events', '/events', Icons.event_note_outlined),
   ('Product costing', '/product-costing', Icons.inventory_2_outlined),
   ('Event finances', '/event-finances', Icons.event_outlined),
   (
@@ -34,53 +51,163 @@ class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context) => ChangeNotifierProvider<AppStore>(
-    create: (_) => AppStore(),
-    child: MaterialApp(
-      title: 'HOLLYBIZ',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: hollyBackground,
-        colorScheme: ColorScheme.fromSeed(seedColor: hollyPrimary),
-      ),
-      home: const _NavigationPage(title: 'Home', navigationIndex: 0),
-      // Replace each empty destination with its owner's screen when integrating.
-      routes: {
-        '/home': (_) =>
-            const _NavigationPage(title: 'Home', navigationIndex: 0),
-        '/sales': (_) =>
-            const _NavigationPage(title: 'Sales', navigationIndex: 1),
-        '/inventory': (_) => const InventoryPage(),
-        '/product-costing': (_) => const ProductCostingPage(),
-        '/more': (_) => const _NavigationPage(
-          title: 'More',
-          navigationIndex: 3,
-          child: _MoreMenu(),
-        ),
-        '/event-finances': (_) => const _NavigationPage(
-          title: 'Event finances',
-          navigationIndex: 3,
-          showBackButton: true,
-          child: EventFinancesPage(),
-        ),
-        '/performance': (_) => const _NavigationPage(
-          title: 'Performance',
-          navigationIndex: 3,
-          showBackButton: true,
-          child: FinancialDashboardPages(),
-        ),
-        for (final destination in _moreDestinations)
-          if (destination.$2 != '/product-costing' &&
-              destination.$2 != '/event-finances' &&
-              destination.$2 != '/performance')
-            destination.$2: (_) => Scaffold(
-              appBar: SecondaryAppBar(title: destination.$1),
-              bottomNavigationBar: const MainNavigationBar(selectedIndex: 3),
-              body: const SizedBox.expand(),
-            ),
-      },
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'HOLLYBIZ',
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(
+      useMaterial3: true,
+      scaffoldBackgroundColor: hollyBackground,
+      colorScheme: ColorScheme.fromSeed(seedColor: hollyPrimary),
     ),
+    home: const _NavigationPage(title: 'Home', navigationIndex: 0),
+    // Replace each empty destination with its owner's screen when integrating.
+    routes: {
+      '/home': (_) => const _NavigationPage(title: 'Home', navigationIndex: 0),
+      '/sales': (_) => const Scaffold(
+        body: SalesPage(),
+        bottomNavigationBar: MainNavigationBar(selectedIndex: 1),
+      ),
+      '/events': (_) => const Scaffold(
+        body: EventPage(),
+        bottomNavigationBar: MainNavigationBar(selectedIndex: 3),
+      ),
+      '/inventory': (_) => const InventoryPage(),
+      '/product-costing': (_) => const ProductCostingPage(),
+      '/more': (_) => const _NavigationPage(
+        title: 'More',
+        navigationIndex: 3,
+        child: _MoreMenu(),
+      ),
+      '/event-finances': (_) => const _NavigationPage(
+        title: 'Event finances',
+        navigationIndex: 3,
+        showBackButton: true,
+        child: EventFinancesPage(),
+      ),
+      '/performance': (_) => const _NavigationPage(
+        title: 'Performance',
+        navigationIndex: 3,
+        showBackButton: true,
+        child: FinancialDashboardPages(),
+      ),
+      '/financial-records': (_) => const _NavigationPage(
+        title: 'Financial records',
+        navigationIndex: 3,
+        showBackButton: true,
+        child: _FinanceEventPicker(compare: false),
+      ),
+      '/compare-events': (_) => const _NavigationPage(
+        title: 'Compare events',
+        navigationIndex: 3,
+        showBackButton: true,
+        child: _FinanceEventPicker(compare: true),
+      ),
+      for (final destination in _moreDestinations)
+        if (destination.$2 != '/product-costing' &&
+            destination.$2 != '/events' &&
+            destination.$2 != '/event-finances' &&
+            destination.$2 != '/financial-records' &&
+            destination.$2 != '/compare-events' &&
+            destination.$2 != '/performance')
+          destination.$2: (_) => Scaffold(
+            appBar: SecondaryAppBar(title: destination.$1),
+            bottomNavigationBar: const MainNavigationBar(selectedIndex: 3),
+            body: const SizedBox.expand(),
+          ),
+    },
+  );
+}
+
+class _FinanceEventPicker extends StatefulWidget {
+  const _FinanceEventPicker({required this.compare});
+
+  final bool compare;
+
+  @override
+  State<_FinanceEventPicker> createState() => _FinanceEventPickerState();
+}
+
+class _FinanceEventPickerState extends State<_FinanceEventPicker> {
+  late final _events = BusinessEventService().getEvents();
+  String? _eventId;
+  String? _compareEventId;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<List<BusinessEvent>>(
+    stream: _events,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return Center(child: Text('Unable to load events: ${snapshot.error}'));
+      }
+      if (!snapshot.hasData) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      final events = snapshot.data!;
+      if (events.isEmpty) {
+        return const Center(
+          child: Text('No events available. Create an event first.'),
+        );
+      }
+      if (widget.compare && events.length < 2) {
+        return const Center(
+          child: Text('At least two events are needed to compare.'),
+        );
+      }
+      final event = events.firstWhere(
+        (item) => item.id == _eventId,
+        orElse: () => events.first,
+      );
+      final otherEvents = events.where((item) => item.id != event.id).toList();
+      final compareEvent = otherEvents.isEmpty
+          ? null
+          : otherEvents.firstWhere(
+              (item) => item.id == _compareEventId,
+              orElse: () => otherEvents.first,
+            );
+
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text('Select event'),
+          DropdownButton<String>(
+            isExpanded: true,
+            value: event.id,
+            items: [
+              for (final item in events)
+                DropdownMenuItem(value: item.id, child: Text(item.name)),
+            ],
+            onChanged: (value) => setState(() => _eventId = value),
+          ),
+          if (widget.compare) ...[
+            const SizedBox(height: 16),
+            const Text('Compare with'),
+            DropdownButton<String>(
+              isExpanded: true,
+              value: compareEvent!.id,
+              items: [
+                for (final item in otherEvents)
+                  DropdownMenuItem(value: item.id, child: Text(item.name)),
+              ],
+              onChanged: (value) => setState(() => _compareEventId = value),
+            ),
+          ],
+          const SizedBox(height: 24),
+          FilledButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => widget.compare
+                    ? FinancialRecordsPage(
+                        eventId: event.id,
+                        compareEventId: compareEvent!.id,
+                      )
+                    : EventEntriesPage(eventId: event.id),
+              ),
+            ),
+            child: Text(widget.compare ? 'Compare events' : 'View entries'),
+          ),
+        ],
+      );
+    },
   );
 }
 
