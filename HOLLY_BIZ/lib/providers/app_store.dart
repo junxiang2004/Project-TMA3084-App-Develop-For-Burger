@@ -8,6 +8,7 @@ import '../repositories/product_repository.dart';
 import '../services/storage_service.dart';
 
 class AppStore extends ChangeNotifier {
+  final StorageService _storage;
   final ProductRepository _productRepo;
   final InventoryRepository _inventoryRepo;
 
@@ -32,16 +33,35 @@ class AppStore extends ChangeNotifier {
     StorageService defaultStorage, {
     ProductRepository? productRepository,
     InventoryRepository? inventoryRepository,
-  }) : _productRepo = productRepository ?? ProductRepository(defaultStorage),
+  }) : _storage = defaultStorage,
+       _productRepo = productRepository ?? ProductRepository(defaultStorage),
        _inventoryRepo =
            inventoryRepository ?? InventoryRepository(defaultStorage) {
     _syncFromRepositories();
+    if (_storage.isCloudEnabled) {
+      _initCloudData();
+    }
   }
 
   void _syncFromRepositories() {
     products = _productRepo.fetchProducts();
     ingredients = _inventoryRepo.fetchIngredients();
     stockBatches = _inventoryRepo.fetchStockBatches();
+  }
+
+  Future<void> _initCloudData() async {
+    isLoading = true;
+    error = null;
+    notifyListeners();
+    try {
+      await _storage.initialize();
+      _syncFromRepositories();
+    } on AppError catch (e) {
+      error = e;
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
   }
 
   Product? productById(String id) {
@@ -118,11 +138,15 @@ class AppStore extends ChangeNotifier {
 
   Future<Ingredient> saveIngredient(Ingredient value) async {
     isSaving = true;
+    error = null;
     notifyListeners();
     try {
       final Ingredient saved = await _inventoryRepo.saveIngredient(value);
       _syncFromRepositories();
       return saved;
+    } on AppError catch (e) {
+      error = e;
+      rethrow;
     } finally {
       isSaving = false;
       notifyListeners();
@@ -131,6 +155,7 @@ class AppStore extends ChangeNotifier {
 
   Future<StockBatch> receiveStock(StockBatch value, String requestId) async {
     isSaving = true;
+    error = null;
     notifyListeners();
     try {
       final StockBatch saved = await _inventoryRepo.receiveStock(
@@ -139,6 +164,9 @@ class AppStore extends ChangeNotifier {
       );
       _syncFromRepositories();
       return saved;
+    } on AppError catch (e) {
+      error = e;
+      rethrow;
     } finally {
       isSaving = false;
       notifyListeners();
@@ -147,11 +175,15 @@ class AppStore extends ChangeNotifier {
 
   Future<StockBatch> updateStock(StockBatch value) async {
     isSaving = true;
+    error = null;
     notifyListeners();
     try {
       final StockBatch saved = await _inventoryRepo.updateStock(value);
       _syncFromRepositories();
       return saved;
+    } on AppError catch (e) {
+      error = e;
+      rethrow;
     } finally {
       isSaving = false;
       notifyListeners();
@@ -244,11 +276,15 @@ class AppStore extends ChangeNotifier {
 
   Future<Product> saveProduct(Product value) async {
     isSaving = true;
+    error = null;
     notifyListeners();
     try {
       final Product saved = await _productRepo.saveProduct(value);
       _syncFromRepositories();
       return saved;
+    } on AppError catch (e) {
+      error = e;
+      rethrow;
     } finally {
       isSaving = false;
       notifyListeners();
