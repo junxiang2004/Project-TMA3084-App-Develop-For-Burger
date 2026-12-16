@@ -3,17 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'firebase_options.dart';
-import 'shared/common_ui.dart';
+import 'providers/app_store.dart';
 import 'screens/inventory/inventory_page.dart';
 import 'screens/product/product_costing_page.dart';
-import 'providers/app_store.dart';
+import 'shared/common_ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  runApp(
-    ChangeNotifierProvider(create: (_) => AppStore(), child: const MyApp()),
-  );
+  runApp(const MyApp());
 }
 
 const _moreDestinations = [
@@ -34,35 +32,38 @@ class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'HOLLYBIZ',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      useMaterial3: true,
-      scaffoldBackgroundColor: hollyBackground,
-      colorScheme: ColorScheme.fromSeed(seedColor: hollyPrimary),
-    ),
-    home: const _NavigationPage(title: 'Home', navigationIndex: 0),
-    // Replace each empty destination with its owner's screen when integrating.
-    routes: {
-      '/home': (_) => const _NavigationPage(title: 'Home', navigationIndex: 0),
-      '/sales': (_) =>
-          const _NavigationPage(title: 'Sales', navigationIndex: 1),
-      '/inventory': (_) => const InventoryPage(),
-      '/product-costing': (_) => const ProductCostingPage(),
-      '/more': (_) => const _NavigationPage(
-        title: 'More',
-        navigationIndex: 3,
-        child: _MoreMenu(),
+  Widget build(BuildContext context) => ChangeNotifierProvider<AppStore>(
+    create: (_) => AppStore(),
+    child: MaterialApp(
+      title: 'HOLLYBIZ',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        scaffoldBackgroundColor: hollyBackground,
+        colorScheme: ColorScheme.fromSeed(seedColor: hollyPrimary),
       ),
-      for (final destination in _moreDestinations)
-        if (destination.$2 != '/product-costing')
-          destination.$2: (_) => Scaffold(
-            appBar: SecondaryAppBar(title: destination.$1),
-            bottomNavigationBar: const MainNavigationBar(selectedIndex: 3),
-            body: const SizedBox.expand(),
-          ),
-    },
+      home: const _NavigationPage(title: 'Home', navigationIndex: 0),
+      // Replace each empty destination with its owner's screen when integrating.
+      routes: {
+        '/home': (_) => const _NavigationPage(title: 'Home', navigationIndex: 0),
+        '/sales': (_) =>
+            const _NavigationPage(title: 'Sales', navigationIndex: 1),
+        '/inventory': (_) => const InventoryPage(),
+        '/product-costing': (_) => const ProductCostingPage(),
+        '/more': (_) => const _NavigationPage(
+          title: 'More',
+          navigationIndex: 3,
+          child: _MoreMenu(),
+        ),
+        for (final destination in _moreDestinations)
+          if (destination.$2 != '/product-costing')
+            destination.$2: (_) => Scaffold(
+              appBar: SecondaryAppBar(title: destination.$1),
+              bottomNavigationBar: const MainNavigationBar(selectedIndex: 3),
+              body: const SizedBox.expand(),
+            ),
+      },
+    ),
   );
 }
 
