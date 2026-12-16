@@ -3,8 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../models/product_models.dart';
 import '../providers/app_store.dart';
+import '../shared/common_ui.dart';
 import 'formatters.dart';
-import '../../shared/common_ui.dart';
 
 const Color _kBackgroundWhite = Color(0xFFFFFFFF);
 const Color _kDividerGrey = Color(0xFFF3F4F6);
