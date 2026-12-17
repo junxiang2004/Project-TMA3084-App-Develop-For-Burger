@@ -1,19 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:holly_biz/services/app_store.dart';
+import 'package:provider/provider.dart';
 
 import '../../main.dart';
 
-import '../../services/business_event_service.dart';
-import '../../services/financial_entry_service.dart';
-import '../../services/financial_summary_service.dart';
 import 'financial_dashboard_pages.dart';
 import 'report_pages.dart';
 import '../../models/financial_entry.dart';
 import '../../models/business_event.dart';
 import '../../models/enums.dart';
 
-BusinessEventService eventService = BusinessEventService();
-FinancialEntryService entryService = FinancialEntryService();
-FinancialSummaryService summaryService = FinancialSummaryService();
+import '../../widgets/formatters.dart';
 
 class EventFinancesPage extends StatefulWidget {
   const EventFinancesPage({super.key});
@@ -29,24 +26,13 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
     return (title.isEmpty) ? "Unnamed Event" : title;
   }
 
-  String _formatRMFromCents(int cents) {
-    final isNegative = cents < 0;
-    final absCents = cents.abs();
-    final ringgit = absCents ~/ 100;
-    final sen = (absCents % 100).toString().padLeft(2, '0');
-    final formattedRinggit = ringgit.toString().replaceAllMapped(
-      RegExp(r'\B(?=(\d{3})+(?!\d))'),
-      (match) => ',',
-    );
-
-    return '${isNegative ? '-' : ''}RM $formattedRinggit.$sen';
-  }
-
   @override
   Widget build(BuildContext context) {
+    final appStore = context.read<AppStore>();
+
     return Scaffold(
       body: StreamBuilder<List<BusinessEvent>>(
-        stream: eventService.getEvents(),
+        stream: appStore.eventService.getEvents(),
         builder: (context, eventSnapshot) {
           if (eventSnapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -223,7 +209,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                   ),
                   SizedBox(height: 30),
                   StreamBuilder(
-                    stream: summaryService.getSummary(currentEvent.id!),
+                    stream: appStore.summaryService.getSummary(currentEvent.id!),
                     builder: (context, summarySnapshot) {
                       if (summarySnapshot.connectionState ==
                           ConnectionState.waiting) {
@@ -241,7 +227,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                       final cogs = summary?.cogsCents ?? 0;
 
                       return StreamBuilder(
-                        stream: entryService.getEntries(currentEvent!.id!),
+                        stream: appStore.entryService.getEntries(currentEvent!.id!),
                         builder: (context, entrySnapshot) {
                           if (entrySnapshot.connectionState ==
                               ConnectionState.waiting) {
@@ -262,7 +248,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                               const Text("Current Event Profits"),
                               SizedBox(height: 5),
                               Text(
-                                _formatRMFromCents(profit),
+                                formatMoney(profit),
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 30,
@@ -274,7 +260,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text("Income"),
-                                  Text(_formatRMFromCents(totalIncome)),
+                                  Text(formatMoney(totalIncome)),
                                 ],
                               ),
                               Divider(
@@ -287,7 +273,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text("Ingredients used"),
-                                  Text(_formatRMFromCents(cogs)),
+                                  Text(formatMoney(cogs)),
                                 ],
                               ),
                               Divider(
@@ -300,7 +286,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text("Operating expenses"),
-                                  Text(_formatRMFromCents(totalExpenses)),
+                                  Text(formatMoney(totalExpenses)),
                                 ],
                               ),
                               Divider(
@@ -354,6 +340,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
   }
 
   Future<void> addEntry(BusinessEvent event) async {
+    final appStore = context.read<AppStore>();
     final eventId = event.id;
     if (eventId == null || eventId.isEmpty) {
       if (!mounted) return;
@@ -491,8 +478,8 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                             );
 
                             try {
-                              await entryService.addEntry(newEntry);
-                              await summaryService.applyEntryToSummary(
+                              await appStore.entryService.addEntry(newEntry);
+                              await appStore.summaryService.applyEntryToSummary(
                                 eventId: eventId,
                                 type: selectedType,
                                 amountCents: amountCents,
@@ -561,18 +548,6 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
     }
   }
 
-  String _formatRMFromCents(int cents) {
-    final isNegative = cents < 0;
-    final absCents = cents.abs();
-    final ringgit = absCents ~/ 100;
-    final sen = (absCents % 100).toString().padLeft(2, '0');
-    final formattedRinggit = ringgit.toString().replaceAllMapped(
-      RegExp(r'\B(?=(\d{3})+(?!\d))'),
-      (match) => ',',
-    );
-    return '${isNegative ? '-' : ''}RM $formattedRinggit.$sen';
-  }
-
   String _formatDate(DateTime? date) {
     if (date == null) return "";
     final day = date.day.toString().padLeft(2, '0');
@@ -582,6 +557,7 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
 
   @override
   Widget build(BuildContext context) {
+    final appStore = context.read<AppStore>();
     final eventId = widget.eventId;
 
     return Scaffold(
@@ -599,7 +575,7 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
       body: eventId == null
           ? const Center(child: Text("No Event Selected"))
           : StreamBuilder<List<BusinessEvent>>(
-              stream: eventService.getEvents(),
+              stream: appStore.eventService.getEvents(),
               builder: (context, eventSnapshot) {
                 BusinessEvent? event;
                 if (eventSnapshot.hasData) {
@@ -611,7 +587,7 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
                   }
                 }
                 return StreamBuilder<List<FinancialEntry>>(
-                  stream: entryService.getEntries(eventId),
+                  stream: appStore.entryService.getEntries(eventId),
                   builder: (context, entrySnapshot) {
                     if (entrySnapshot.connectionState ==
                         ConnectionState.waiting) {
@@ -651,7 +627,7 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
                                   final entry = entries[index];
                                   final isIncome =
                                       entry.type == EntryType.additionalIncome;
-                                  final amountText = _formatRMFromCents(
+                                  final amountText = formatMoney(
                                     entry.amountCents,
                                   );
                                   final dateText = _formatDate(
@@ -731,7 +707,7 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
                                                       return;
 
                                                     try {
-                                                      await entryService
+                                                      await appStore.entryService
                                                           .updateEntry(
                                                             editedEntry,
                                                           );
@@ -769,12 +745,12 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
                                                     final amountCents =
                                                         entry.amountCents;
                                                     try {
-                                                      await entryService
+                                                      await appStore.entryService
                                                           .deleteEntry(
                                                             eventId,
                                                             entry.id,
                                                           );
-                                                      await summaryService
+                                                      await appStore.summaryService
                                                           .revertEntryFromSummary(
                                                             eventId: eventId,
                                                             type: entry.type,
@@ -817,6 +793,7 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
   }
 
   Future<void> addEntry() async {
+    final appStore = context.read<AppStore>();
     final eventId = widget.eventId;
     if (eventId == null || eventId.isEmpty) {
       if (!mounted) return;
@@ -965,8 +942,8 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
                             );
 
                             try {
-                              await entryService.addEntry(newEntry);
-                              await summaryService.applyEntryToSummary(
+                              await appStore.entryService.addEntry(newEntry);
+                              await appStore.summaryService.applyEntryToSummary(
                                 eventId: eventId,
                                 type: selectedType,
                                 amountCents: amountCents,
