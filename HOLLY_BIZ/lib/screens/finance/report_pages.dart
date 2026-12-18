@@ -169,7 +169,9 @@ class _FinancialRecordsPageState extends State<FinancialRecordsPage> {
                     stream: appStore.summaryService.getSummary(eventId!),
                     builder: (context, summarySnapshotA) {
                       return StreamBuilder(
-                        stream: appStore.summaryService.getSummary(compareEventId!),
+                        stream: appStore.summaryService.getSummary(
+                          compareEventId!,
+                        ),
                         builder: (context, summarySnapshotB) {
                           if (summarySnapshotA.connectionState ==
                                   ConnectionState.waiting ||
@@ -207,18 +209,10 @@ class _FinancialRecordsPageState extends State<FinancialRecordsPage> {
                                     cells: <DataCell>[
                                       DataCell(Text("Income")),
                                       DataCell(
-                                        Text(
-                                          formatMoney(
-                                            metricsA.incomeCents,
-                                          ),
-                                        ),
+                                        Text(formatMoney(metricsA.incomeCents)),
                                       ),
                                       DataCell(
-                                        Text(
-                                          formatMoney(
-                                            metricsB.incomeCents,
-                                          ),
-                                        ),
+                                        Text(formatMoney(metricsB.incomeCents)),
                                       ),
                                     ],
                                   ),
@@ -226,18 +220,10 @@ class _FinancialRecordsPageState extends State<FinancialRecordsPage> {
                                     cells: <DataCell>[
                                       DataCell(Text("Ingredient Used")),
                                       DataCell(
-                                        Text(
-                                          formatMoney(
-                                            metricsA.cogsCents,
-                                          ),
-                                        ),
+                                        Text(formatMoney(metricsA.cogsCents)),
                                       ),
                                       DataCell(
-                                        Text(
-                                          formatMoney(
-                                            metricsB.cogsCents,
-                                          ),
-                                        ),
+                                        Text(formatMoney(metricsB.cogsCents)),
                                       ),
                                     ],
                                   ),
@@ -246,16 +232,12 @@ class _FinancialRecordsPageState extends State<FinancialRecordsPage> {
                                       DataCell(Text("Operating Expenses")),
                                       DataCell(
                                         Text(
-                                          formatMoney(
-                                            metricsA.operatingCents,
-                                          ),
+                                          formatMoney(metricsA.operatingCents),
                                         ),
                                       ),
                                       DataCell(
                                         Text(
-                                          formatMoney(
-                                            metricsB.operatingCents,
-                                          ),
+                                          formatMoney(metricsB.operatingCents),
                                         ),
                                       ),
                                     ],
@@ -264,18 +246,10 @@ class _FinancialRecordsPageState extends State<FinancialRecordsPage> {
                                     cells: <DataCell>[
                                       DataCell(Text("Event Profit")),
                                       DataCell(
-                                        Text(
-                                          formatMoney(
-                                            metricsA.profitCents,
-                                          ),
-                                        ),
+                                        Text(formatMoney(metricsA.profitCents)),
                                       ),
                                       DataCell(
-                                        Text(
-                                          formatMoney(
-                                            metricsB.profitCents,
-                                          ),
-                                        ),
+                                        Text(formatMoney(metricsB.profitCents)),
                                       ),
                                     ],
                                   ),
