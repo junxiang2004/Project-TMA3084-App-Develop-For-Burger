@@ -707,8 +707,9 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
                                                         );
 
                                                     if (editedEntry == null ||
-                                                        !context.mounted)
+                                                        !context.mounted) {
                                                       return;
+                                                    }
 
                                                     try {
                                                       await appStore
@@ -717,8 +718,9 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
                                                             editedEntry,
                                                           );
                                                     } catch (e) {
-                                                      if (!context.mounted)
+                                                      if (!context.mounted) {
                                                         return;
+                                                      }
                                                       ScaffoldMessenger.of(
                                                         context,
                                                       ).showSnackBar(
@@ -765,8 +767,9 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
                                                                 amountCents,
                                                           );
                                                     } catch (e) {
-                                                      if (!context.mounted)
+                                                      if (!context.mounted) {
                                                         return;
+                                                      }
                                                       ScaffoldMessenger.of(
                                                         context,
                                                       ).showSnackBar(
