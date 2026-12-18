@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../screens/inventory/inventory_page.dart';
 import '../screens/product/product_costing_page.dart';
-import '../../shared/common_ui.dart';
+import '../shared/common_ui.dart';
 
 void goHome(BuildContext context) {
   Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);

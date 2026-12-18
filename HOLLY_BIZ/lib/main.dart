@@ -3,14 +3,20 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'firebase_options.dart';
+import 'screens/main/account_pages.dart';
+import 'screens/main/home_page.dart';
+import 'screens/finance/home_event_finances_page.dart';
+import 'screens/ai/ai_page.dart';
+import 'services/ai_service.dart';
+import 'services/home_service.dart';
+import 'providers/auth_store.dart';
 import 'shared/common_ui.dart';
+import 'models/home_overview.dart';
 import 'screens/inventory/inventory_page.dart';
 import 'screens/product/product_costing_page.dart';
 import 'screens/finance/finance_pages.dart';
 import 'screens/finance/financial_dashboard_pages.dart';
 import 'screens/finance/report_pages.dart' show FinancialRecordsPage;
-import 'models/business_event.dart';
-import 'services/business_event_service.dart';
 import 'providers/app_store.dart' as inventory;
 import 'services/app_store.dart' as sales;
 import 'screens/SALES/sales_pages.dart';
@@ -26,96 +32,108 @@ Future<void> main() async {
           create: (_) => inventory.AppStore(),
         ),
         ChangeNotifierProvider<sales.AppStore>(create: (_) => sales.AppStore()),
+        ChangeNotifierProvider(create: (_) => AuthStore()..initialize()),
+        Provider(create: (_) => const AiService()),
+        Provider(create: (_) => HomeService()),
       ],
       child: const MyApp(),
     ),
   );
 }
 
-const _moreDestinations = [
-  ('Events', '/events', Icons.event_note_outlined),
-  ('Product costing', '/product-costing', Icons.inventory_2_outlined),
-  ('Event finances', '/event-finances', Icons.event_outlined),
-  (
-    'Financial records',
-    '/financial-records',
-    Icons.account_balance_wallet_outlined,
-  ),
-  ('Performance', '/performance', Icons.bar_chart_outlined),
-  ('Compare events', '/compare-events', Icons.compare_arrows),
-  ('AI insights', '/ai-insights', Icons.auto_awesome_outlined),
-  ('Settings', '/settings', Icons.settings_outlined),
-];
+class HollyBizApp extends StatelessWidget {
+  const HollyBizApp({super.key});
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'HOLLYBIZ',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      useMaterial3: true,
-      scaffoldBackgroundColor: hollyBackground,
-      colorScheme: ColorScheme.fromSeed(seedColor: hollyPrimary),
-    ),
-    home: const _NavigationPage(title: 'Home', navigationIndex: 0),
-    // Replace each empty destination with its owner's screen when integrating.
-    routes: {
-      '/home': (_) => const _NavigationPage(title: 'Home', navigationIndex: 0),
-      '/sales': (_) => const Scaffold(
+  Route<dynamic> onGenerateRoute(RouteSettings settings) {
+    final page = switch (settings.name) {
+      '/sign-in' => const SignInPage(),
+      '/home' => const HomePage(),
+      '/more' => const MorePage(),
+      '/settings' => const SettingsPage(),
+      '/home-event-finances' => HomeEventFinancesPage(
+        eventId: settings.arguments is String
+            ? settings.arguments as String
+            : null,
+      ),
+      '/ai-insights' => AiInsightsPage(
+        eventIds: settings.arguments is List<String>
+            ? settings.arguments as List<String>
+            : const [],
+      ),
+      '/sales' => const Scaffold(
         body: SalesPage(),
         bottomNavigationBar: MainNavigationBar(selectedIndex: 1),
       ),
-      '/events': (_) => const Scaffold(
+      '/events' => const Scaffold(
         body: EventPage(),
         bottomNavigationBar: MainNavigationBar(selectedIndex: 3),
       ),
-      '/inventory': (_) => const InventoryPage(),
-      '/product-costing': (_) => const ProductCostingPage(),
-      '/more': (_) => const _NavigationPage(
-        title: 'More',
-        navigationIndex: 3,
-        child: _MoreMenu(),
-      ),
-      '/event-finances': (_) => const _NavigationPage(
+      '/inventory' => const InventoryPage(),
+      '/product-costing' => const ProductCostingPage(),
+      '/event-finances' => const _NavigationPage(
         title: 'Event finances',
         navigationIndex: 3,
         showBackButton: true,
         child: EventFinancesPage(),
       ),
-      '/performance': (_) => const _NavigationPage(
+      '/performance' => const _NavigationPage(
         title: 'Performance',
         navigationIndex: 3,
         showBackButton: true,
         child: FinancialDashboardPages(),
       ),
-      '/financial-records': (_) => const _NavigationPage(
+      '/financial-records' => const _NavigationPage(
         title: 'Financial records',
         navigationIndex: 3,
         showBackButton: true,
         child: _FinanceEventPicker(compare: false),
       ),
-      '/compare-events': (_) => const _NavigationPage(
+      '/compare-events' => const _NavigationPage(
         title: 'Compare events',
         navigationIndex: 3,
         showBackButton: true,
         child: _FinanceEventPicker(compare: true),
       ),
-      for (final destination in _moreDestinations)
-        if (destination.$2 != '/product-costing' &&
-            destination.$2 != '/events' &&
-            destination.$2 != '/event-finances' &&
-            destination.$2 != '/financial-records' &&
-            destination.$2 != '/compare-events' &&
-            destination.$2 != '/performance')
-          destination.$2: (_) => Scaffold(
-            appBar: SecondaryAppBar(title: destination.$1),
-            bottomNavigationBar: const MainNavigationBar(selectedIndex: 3),
-            body: const SizedBox.expand(),
-          ),
-    },
-  );
+      _ => const _NavigationPage(
+        title: 'Page not found',
+        navigationIndex: 3,
+        showBackButton: true,
+        child: Center(child: Text('Page not found.')),
+      ),
+    };
+    return MaterialPageRoute(settings: settings, builder: (_) => page);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<AuthStore>();
+    return MaterialApp(
+      key: ValueKey(store.isSignedIn),
+      title: 'HOLLYBIZ',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        scaffoldBackgroundColor: hollyBackground,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: hollyPrimary,
+          primary: hollyPrimary,
+        ),
+      ),
+      home: store.isLoading
+          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          : store.isSignedIn
+          ? const HomePage()
+          : const SignInPage(),
+      onGenerateRoute: (settings) => store.isSignedIn
+          ? onGenerateRoute(settings)
+          : MaterialPageRoute(builder: (_) => const SignInPage()),
+    );
+  }
+}
+
+// Keep Ling's existing MyApp calls compatible with the authenticated app.
+class MyApp extends HollyBizApp {
+  const MyApp({super.key});
 }
 
 class _FinanceEventPicker extends StatefulWidget {
@@ -128,12 +146,12 @@ class _FinanceEventPicker extends StatefulWidget {
 }
 
 class _FinanceEventPickerState extends State<_FinanceEventPicker> {
-  late final _events = BusinessEventService().getEvents();
+  late final _events = context.read<HomeService>().watchEvents();
   String? _eventId;
   String? _compareEventId;
 
   @override
-  Widget build(BuildContext context) => StreamBuilder<List<BusinessEvent>>(
+  Widget build(BuildContext context) => StreamBuilder<List<HomeEvent>>(
     stream: _events,
     builder: (context, snapshot) {
       if (snapshot.hasError) {
@@ -229,26 +247,5 @@ class _NavigationPage extends StatelessWidget {
     appBar: SecondaryAppBar(title: title, showBackButton: showBackButton),
     bottomNavigationBar: MainNavigationBar(selectedIndex: navigationIndex),
     body: child,
-  );
-}
-
-class _MoreMenu extends StatelessWidget {
-  const _MoreMenu();
-
-  @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-    children: [
-      for (final destination in _moreDestinations)
-        ListTile(
-          leading: Icon(destination.$3, color: hollyPrimary),
-          title: Text(destination.$1),
-          trailing: const Icon(Icons.chevron_right),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          onTap: () => Navigator.pushNamed(context, destination.$2),
-        ),
-    ],
   );
 }

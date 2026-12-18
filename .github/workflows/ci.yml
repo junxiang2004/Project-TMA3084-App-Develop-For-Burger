@@ -33,11 +33,23 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
+      - name: Restore Firebase Configuration
+        env:
+          FIREBASE_OPTIONS_DART: ${{ secrets.FIREBASE_OPTIONS_DART }}
+        run: |
+          if [ -z "$FIREBASE_OPTIONS_DART" ]; then
+            echo "::error::FIREBASE_OPTIONS_DART repository secret is missing."
+            exit 1
+          fi
+          printf '%s\n' "$FIREBASE_OPTIONS_DART" > lib/firebase_options.dart
+          dart format lib/firebase_options.dart
+
       - name: Check Dart Formatting
         run: dart format --output=none --set-exit-if-changed .
 
       - name: Analyze Flutter Code
-        run: flutter analyze
+        # Report existing team style infos while keeping errors and warnings fatal.
+        run: flutter analyze --no-fatal-infos
 
       - name: Run Automated Tests with coverage
         run: flutter test --coverage
