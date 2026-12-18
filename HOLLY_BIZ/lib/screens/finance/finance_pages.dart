@@ -209,7 +209,9 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                   ),
                   SizedBox(height: 30),
                   StreamBuilder(
-                    stream: appStore.summaryService.getSummary(currentEvent.id!),
+                    stream: appStore.summaryService.getSummary(
+                      currentEvent.id!,
+                    ),
                     builder: (context, summarySnapshot) {
                       if (summarySnapshot.connectionState ==
                           ConnectionState.waiting) {
@@ -227,7 +229,9 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                       final cogs = summary?.cogsCents ?? 0;
 
                       return StreamBuilder(
-                        stream: appStore.entryService.getEntries(currentEvent!.id!),
+                        stream: appStore.entryService.getEntries(
+                          currentEvent!.id!,
+                        ),
                         builder: (context, entrySnapshot) {
                           if (entrySnapshot.connectionState ==
                               ConnectionState.waiting) {
@@ -703,17 +707,20 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
                                                         );
 
                                                     if (editedEntry == null ||
-                                                        !context.mounted)
+                                                        !context.mounted) {
                                                       return;
+                                                    }
 
                                                     try {
-                                                      await appStore.entryService
+                                                      await appStore
+                                                          .entryService
                                                           .updateEntry(
                                                             editedEntry,
                                                           );
                                                     } catch (e) {
-                                                      if (!context.mounted)
+                                                      if (!context.mounted) {
                                                         return;
+                                                      }
                                                       ScaffoldMessenger.of(
                                                         context,
                                                       ).showSnackBar(
@@ -745,12 +752,14 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
                                                     final amountCents =
                                                         entry.amountCents;
                                                     try {
-                                                      await appStore.entryService
+                                                      await appStore
+                                                          .entryService
                                                           .deleteEntry(
                                                             eventId,
                                                             entry.id,
                                                           );
-                                                      await appStore.summaryService
+                                                      await appStore
+                                                          .summaryService
                                                           .revertEntryFromSummary(
                                                             eventId: eventId,
                                                             type: entry.type,
@@ -758,8 +767,9 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
                                                                 amountCents,
                                                           );
                                                     } catch (e) {
-                                                      if (!context.mounted)
+                                                      if (!context.mounted) {
                                                         return;
+                                                      }
                                                       ScaffoldMessenger.of(
                                                         context,
                                                       ).showSnackBar(

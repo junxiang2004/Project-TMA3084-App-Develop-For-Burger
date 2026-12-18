@@ -13,9 +13,15 @@ import '../models/receipt.dart';
 import '../models/sale_item.dart';
 
 class AppStore extends ChangeNotifier {
-  AppStore({BusinessEventService? eventService, SalesService? salesService, FinancialEntryService? entryService, FinancialSummaryService? summaryService})
-    : eventService = eventService ?? BusinessEventService(),
-      salesService = salesService ?? SalesService(), entryService = entryService ?? FinancialEntryService(), summaryService = summaryService ?? FinancialSummaryService() {
+  AppStore({
+    BusinessEventService? eventService,
+    SalesService? salesService,
+    FinancialEntryService? entryService,
+    FinancialSummaryService? summaryService,
+  }) : eventService = eventService ?? BusinessEventService(),
+       salesService = salesService ?? SalesService(),
+       entryService = entryService ?? FinancialEntryService(),
+       summaryService = summaryService ?? FinancialSummaryService() {
     startFirebase();
   }
 
