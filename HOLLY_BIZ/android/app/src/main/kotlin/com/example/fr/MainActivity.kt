@@ -1,4 +1,4 @@
-package com.example.holly_biz_demo
+package com.example.fr
 
 import io.flutter.embedding.android.FlutterActivity
 
