@@ -22,6 +22,8 @@ import 'package:holly_biz/providers/app_store.dart' as inventory;
 import 'package:holly_biz/services/app_store.dart' as sales;
 import 'package:holly_biz/services/business_event_service.dart';
 import 'package:holly_biz/services/sales_service.dart';
+import 'package:holly_biz/services/financial_entry_service.dart';
+import 'package:holly_biz/services/financial_summary_service.dart';
 import 'package:holly_biz/models/business_event.dart';
 import 'package:holly_biz/models/product.dart';
 import 'package:holly_biz/models/receipt.dart';
@@ -50,6 +52,10 @@ class _Sales extends Fake implements SalesService {
   @override
   Stream<List<Receipt>> getReceipts() => Stream.value([]);
 }
+
+class _Entries extends Fake implements FinancialEntryService {}
+
+class _Summaries extends Fake implements FinancialSummaryService {}
 
 class _HomeService extends HomeService {
   @override
@@ -118,8 +124,12 @@ Widget _testApp(_Auth auth, {AiService? aiService}) => MultiProvider(
       create: (_) => inventory.AppStore(),
     ),
     ChangeNotifierProvider<sales.AppStore>(
-      create: (_) =>
-          sales.AppStore(eventService: _Events(), salesService: _Sales()),
+      create: (_) => sales.AppStore(
+        eventService: _Events(),
+        salesService: _Sales(),
+        entryService: _Entries(),
+        summaryService: _Summaries(),
+      ),
     ),
     ChangeNotifierProvider(create: (_) => AuthStore(auth: auth)..initialize()),
     Provider<AiService>(create: (_) => aiService ?? const AiService()),
@@ -153,10 +163,6 @@ Future<void> _submit(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(() {
-    finance.eventService = _Events();
-    dashboard.eventService = _Events();
-  });
   testWidgets('Invalid input stays signed out and never reaches Firebase', (
     tester,
   ) async {

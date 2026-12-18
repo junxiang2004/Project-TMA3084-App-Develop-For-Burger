@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 
 import 'business_event_service.dart';
 import 'sales_service.dart';
+import 'financial_entry_service.dart';
+import 'financial_summary_service.dart';
 import '../models/business_event.dart';
 import '../models/enums.dart';
 import '../models/product.dart';
@@ -11,14 +13,16 @@ import '../models/receipt.dart';
 import '../models/sale_item.dart';
 
 class AppStore extends ChangeNotifier {
-  AppStore({BusinessEventService? eventService, SalesService? salesService})
+  AppStore({BusinessEventService? eventService, SalesService? salesService, FinancialEntryService? entryService, FinancialSummaryService? summaryService})
     : eventService = eventService ?? BusinessEventService(),
-      salesService = salesService ?? SalesService() {
+      salesService = salesService ?? SalesService(), entryService = entryService ?? FinancialEntryService(), summaryService = summaryService ?? FinancialSummaryService() {
     startFirebase();
   }
 
   final BusinessEventService eventService;
   final SalesService salesService;
+  final FinancialEntryService entryService;
+  final FinancialSummaryService summaryService;
 
   final List<Product> products = [];
   final List<BusinessEvent> events = [];
