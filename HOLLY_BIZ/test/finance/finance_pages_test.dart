@@ -88,7 +88,7 @@ void main() {
     expect(find.text('Operating expenses'), findsOneWidget);
   });
 
-  //TC-13 test case would need to change
+  //TC-13
   testWidgets("Check the financial record which there are no sales in event", (
     WidgetTester tester,
   ) async {
