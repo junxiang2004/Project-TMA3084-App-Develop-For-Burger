@@ -13,6 +13,7 @@ import 'package:holly_biz/services/app_store.dart';
 import 'package:holly_biz/services/sales_service.dart';
 
 class MockSalesService extends Mock implements SalesService {}
+
 class MockAppStore extends Mock with ChangeNotifier implements AppStore {}
 
 void main() {
@@ -68,7 +69,8 @@ void main() {
     when(() => mockAppStore.salesService).thenReturn(mockSalesService);
     when(() => mockAppStore.isLoading).thenReturn(false);
     when(() => mockAppStore.loadError).thenReturn(null);
-    when(() => mockAppStore.todaysEvents).thenReturn(<BusinessEvent>[testEvent]);
+    when(() => mockAppStore.todaysEvents)
+        .thenReturn(<BusinessEvent>[testEvent]);
     when(() => mockAppStore.products).thenReturn(<Product>[testProduct]);
     when(() => mockAppStore.eventById('event-001')).thenReturn(testEvent);
     when(() => mockAppStore.productById('product-001')).thenReturn(testProduct);
@@ -77,112 +79,111 @@ void main() {
   });
 
   group('Sales - Record Sale test', () {
-    testWidgets('Check the new sales function with 1 active event (auto-selected)', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(
-        ChangeNotifierProvider<AppStore>.value(
-          value: mockAppStore,
-          child: const MaterialApp(
-            home: Scaffold(body: RecordSalePage()),
+    testWidgets(
+      'Check the new sales function with 1 active event (auto-selected)',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          ChangeNotifierProvider<AppStore>.value(
+            value: mockAppStore,
+            child: const MaterialApp(home: Scaffold(body: RecordSalePage())),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // 1. Single event is displayed automatically
-      expect(find.text('Spring Burger Fest'), findsOneWidget);
-      expect(find.text('Cheeseburger'), findsOneWidget);
+        // 1. Single event is displayed automatically
+        expect(find.text('Spring Burger Fest'), findsOneWidget);
+        expect(find.text('Cheeseburger'), findsOneWidget);
 
-      // 2. Add product quantity (tap + button)
-      await tester.tap(find.byIcon(Icons.add));
-      await tester.pumpAndSettle();
+        // 2. Add product quantity (tap + button)
+        await tester.tap(find.byIcon(Icons.add));
+        await tester.pumpAndSettle();
 
-      // 3. Tap 'Save Sale' button
-      await tester.tap(find.text('Save Sale'));
-      await tester.pumpAndSettle();
+        // 3. Tap 'Save Sale' button
+        await tester.tap(find.text('Save Sale'));
+        await tester.pumpAndSettle();
 
-      // 4. Verify recordSale was called on AppStore
-      verify(() => mockAppStore.recordSale('event-001', any(), 'req-test1')).called(1);
-    });
+        // 4. Verify recordSale was called on AppStore
+        verify(() => mockAppStore.recordSale('event-001', any(), 'req-test1'))
+            .called(1);
+      },
+    );
 
     // TC-04
-    testWidgets('Check the new sales function with 1 active event (auto-selected)', (
-        WidgetTester tester,
-        ) async {
-      await tester.pumpWidget(
-        ChangeNotifierProvider<AppStore>.value(
-          value: mockAppStore,
-          child: const MaterialApp(
-            home: Scaffold(body: RecordSalePage()),
+    testWidgets(
+      'Check the new sales function with 1 active event (auto-selected)',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          ChangeNotifierProvider<AppStore>.value(
+            value: mockAppStore,
+            child: const MaterialApp(home: Scaffold(body: RecordSalePage())),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // 1. Single event is displayed automatically
-      expect(find.text('Spring Burger Fest'), findsOneWidget);
-      expect(find.text('Cheeseburger'), findsOneWidget);
+        // 1. Single event is displayed automatically
+        expect(find.text('Spring Burger Fest'), findsOneWidget);
+        expect(find.text('Cheeseburger'), findsOneWidget);
 
-      // 2. Add product quantity (tap + button)
-      await tester.tap(find.byIcon(Icons.add));
-      await tester.pumpAndSettle();
+        // 2. Add product quantity (tap + button)
+        await tester.tap(find.byIcon(Icons.add));
+        await tester.pumpAndSettle();
 
-      // 3. Tap 'Save Sale' button
-      await tester.tap(find.text('Save Sale'));
-      await tester.pumpAndSettle();
+        // 3. Tap 'Save Sale' button
+        await tester.tap(find.text('Save Sale'));
+        await tester.pumpAndSettle();
 
-      // 4. Verify recordSale was called on AppStore
-      verify(() => mockAppStore.recordSale('event-001', any(), 'req-test1')).called(1);
-    });
-
+        // 4. Verify recordSale was called on AppStore
+        verify(() => mockAppStore.recordSale('event-001', any(), 'req-test1'))
+            .called(1);
+      },
+    );
 
     // TC-05
-    testWidgets('Check selecting event from dropdown when multiple active events exist', (
-      WidgetTester tester,
-    ) async {
-      final secondEvent = BusinessEvent(
-        id: 'event-002',
-        name: 'Summer BBQ Party',
-        startDate: DateTime(2026, 6, 1),
-        endDate: DateTime(2026, 6, 5),
-        status: EventStatus.open,
-      );
+    testWidgets(
+      'Check selecting event from dropdown when multiple active events exist',
+      (WidgetTester tester) async {
+        final secondEvent = BusinessEvent(
+          id: 'event-002',
+          name: 'Summer BBQ Party',
+          startDate: DateTime(2026, 6, 1),
+          endDate: DateTime(2026, 6, 5),
+          status: EventStatus.open,
+        );
 
-      when(() => mockAppStore.todaysEvents)
-          .thenReturn(<BusinessEvent>[testEvent, secondEvent]);
-      when(() => mockAppStore.eventById('event-002')).thenReturn(secondEvent);
+        when(() => mockAppStore.todaysEvents)
+            .thenReturn(<BusinessEvent>[testEvent, secondEvent]);
+        when(() => mockAppStore.eventById('event-002')).thenReturn(secondEvent);
 
-      await tester.pumpWidget(
-        ChangeNotifierProvider<AppStore>.value(
-          value: mockAppStore,
-          child: const MaterialApp(
-            home: Scaffold(body: RecordSalePage()),
+        await tester.pumpWidget(
+          ChangeNotifierProvider<AppStore>.value(
+            value: mockAppStore,
+            child: const MaterialApp(home: Scaffold(body: RecordSalePage())),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Dropdown 'Choose event' is shown because there are multiple events
-      expect(find.text('Choose event'), findsOneWidget);
+        // Dropdown 'Choose event' is shown because there are multiple events
+        expect(find.text('Choose event'), findsOneWidget);
 
-      // Open dropdown and select 'Summer BBQ Party'
-      await tester.tap(find.text('Choose event'));
-      await tester.pumpAndSettle();
+        // Open dropdown and select 'Summer BBQ Party'
+        await tester.tap(find.text('Choose event'));
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Summer BBQ Party').last);
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Summer BBQ Party').last);
+        await tester.pumpAndSettle();
 
-      // Add product quantity
-      await tester.tap(find.byIcon(Icons.add));
-      await tester.pumpAndSettle();
+        // Add product quantity
+        await tester.tap(find.byIcon(Icons.add));
+        await tester.pumpAndSettle();
 
-      // Save sale
-      await tester.tap(find.text('Save Sale'));
-      await tester.pumpAndSettle();
+        // Save sale
+        await tester.tap(find.text('Save Sale'));
+        await tester.pumpAndSettle();
 
-      // Verify recordSale was called with event-002
-      verify(() => mockAppStore.recordSale('event-002', any(), 'req-test1')).called(1);
-    });
+        // Verify recordSale was called with event-002
+        verify(() => mockAppStore.recordSale('event-002', any(), 'req-test1'))
+            .called(1);
+      },
+    );
   });
 }

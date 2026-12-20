@@ -9,14 +9,19 @@ import 'package:holly_biz/screens/inventory/ingredient_editor_page.dart';
 void main() {
   //TC-01
   group("Inventory - Add Ingredient test", () {
-    testWidgets("Test the add ingredient function (valid)", (WidgetTester tester) async {
+    testWidgets("Test the add ingredient function (valid)", (
+      WidgetTester tester,
+    ) async {
       final appStore = AppStore();
       final initialCount = appStore.ingredients.length;
 
       await tester.pumpWidget(
         ChangeNotifierProvider<AppStore>.value(
           value: appStore,
-          child: const MaterialApp(home: Scaffold(body: IngredientEditorPage()))),
+          child: const MaterialApp(
+            home: Scaffold(body: IngredientEditorPage()),
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -40,14 +45,19 @@ void main() {
     });
 
     //TC-02
-    testWidgets("Test the add ingredient function (invalid)", (WidgetTester tester) async {
+    testWidgets("Test the add ingredient function (invalid)", (
+      WidgetTester tester,
+    ) async {
       final appStore = AppStore();
       final initialCount = appStore.ingredients.length;
 
       await tester.pumpWidget(
         ChangeNotifierProvider<AppStore>.value(
-            value: appStore,
-            child: const MaterialApp(home: Scaffold(body: IngredientEditorPage()))),
+          value: appStore,
+          child: const MaterialApp(
+            home: Scaffold(body: IngredientEditorPage()),
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -71,14 +81,19 @@ void main() {
     }, skip: true); // skip until problem fix
 
     //TC-03
-    testWidgets("Test the add ingredient function (boundary)", (WidgetTester tester) async {
+    testWidgets("Test the add ingredient function (boundary)", (
+      WidgetTester tester,
+    ) async {
       final appStore = AppStore();
       final initialCount = appStore.ingredients.length;
 
       await tester.pumpWidget(
         ChangeNotifierProvider<AppStore>.value(
-            value: appStore,
-            child: const MaterialApp(home: Scaffold(body: IngredientEditorPage()))),
+          value: appStore,
+          child: const MaterialApp(
+            home: Scaffold(body: IngredientEditorPage()),
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 
