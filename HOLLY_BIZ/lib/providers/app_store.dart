@@ -290,4 +290,20 @@ class AppStore extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  Future<void> deleteProduct(String id) async {
+    isSaving = true;
+    error = null;
+    notifyListeners();
+    try {
+      await _productRepo.deleteProduct(id);
+      _syncFromRepositories();
+    } on AppError catch (e) {
+      error = e;
+      rethrow;
+    } finally {
+      isSaving = false;
+      notifyListeners();
+    }
+  }
 }

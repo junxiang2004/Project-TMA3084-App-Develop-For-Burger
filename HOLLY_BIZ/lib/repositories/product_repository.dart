@@ -11,4 +11,8 @@ class ProductRepository {
   Future<Product> saveProduct(Product value) {
     return _storage.upsertProduct(value);
   }
+
+  Future<void> deleteProduct(String id) {
+    return _storage.deleteProduct(id);
+  }
 }
