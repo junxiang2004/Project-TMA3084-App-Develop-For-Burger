@@ -721,4 +721,30 @@ class StorageService {
     }
     return saved;
   }
+
+  Future<void> deleteProduct(String id) async {
+    final String targetId = id.trim();
+    if (targetId.isEmpty) {
+      throw const AppError(
+        code: 'missing-id',
+        message: 'Product ID is required for delete.',
+      );
+    }
+
+    if (isCloudEnabled) {
+      try {
+        await _db.collection('products').doc(targetId).delete();
+      } on FirebaseException catch (e) {
+        throw AppError(
+          code: e.code,
+          message: e.message ?? 'Failed to delete product from Firebase.',
+          retryable: true,
+        );
+      }
+    } else {
+      await Future<void>.delayed(const Duration(milliseconds: 160));
+    }
+
+    _products.removeWhere((Product p) => p.id == targetId);
+  }
 }

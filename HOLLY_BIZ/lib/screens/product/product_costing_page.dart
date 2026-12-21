@@ -9,6 +9,7 @@ import '../../widgets/formatters.dart';
 import '../../widgets/product_picker_page.dart';
 import '../../shared/common_ui.dart';
 import 'product_editor_page.dart';
+import '../../core/app_error.dart';
 
 const Color _kPrimaryGreen = Color(0xFF23533A);
 const Color _kBackgroundWhite = Color(0xFFFFFFFF);
@@ -127,6 +128,122 @@ class ProductCostingPageState extends State<ProductCostingPage> {
         });
   }
 
+  Future<void> _deleteProduct() async {
+    final AppStore store = context.read<AppStore>();
+    final List<Product> products = store.products
+        .where((Product p) => p.id != null)
+        .toList();
+
+    if (products.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('No products to delete.')));
+      return;
+    }
+
+    final Set<String> selectedIds = <String>{};
+
+    final Set<String>? idsToDelete = await showDialog<Set<String>>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setDialogState) {
+            return AlertDialog(
+              backgroundColor: _kBackgroundWhite,
+              title: const Text(
+                'Delete products',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: _kTextPrimary,
+                ),
+              ),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: products.length,
+                  itemBuilder: (BuildContext context, int index) {
+                    final Product p = products[index];
+                    final String id = p.id!;
+                    final bool isChecked = selectedIds.contains(id);
+
+                    return CheckboxListTile(
+                      value: isChecked,
+                      activeColor: const Color(0xFFDC2626),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        p.name,
+                        style: const TextStyle(fontSize: 14, color: _kTextBody),
+                      ),
+                      onChanged: (bool? checked) {
+                        setDialogState(() {
+                          if (checked == true) {
+                            selectedIds.add(id);
+                          } else {
+                            selectedIds.remove(id);
+                          }
+                        });
+                      },
+                    );
+                  },
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(null),
+                  child: const Text(
+                    'Cancel',
+                    style: TextStyle(color: _kTextSecondary),
+                  ),
+                ),
+                TextButton(
+                  onPressed: selectedIds.isEmpty
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(selectedIds),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFDC2626),
+                  ),
+                  child: Text(
+                    selectedIds.isEmpty
+                        ? 'Delete'
+                        : 'Delete (${selectedIds.length})',
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (idsToDelete == null || idsToDelete.isEmpty || !mounted) return;
+
+    try {
+      for (final String id in idsToDelete) {
+        await store.deleteProduct(id);
+      }
+      if (!mounted) return;
+
+      setState(() {
+        if (productId != null && idsToDelete.contains(productId)) {
+          final List<Product> remaining = store.products
+              .where((Product p) => p.isActive && p.id != null)
+              .toList();
+          productId = remaining.isNotEmpty ? remaining.first.id : null;
+        }
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Deleted ${idsToDelete.length} product(s).')),
+      );
+    } on AppError catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   void _openEventFinances(AppStore store) {
     final String? targetEventId = store.selectedEventId;
     if (targetEventId == null) return;
@@ -193,20 +310,40 @@ class ProductCostingPageState extends State<ProductCostingPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              GestureDetector(
-                onTap: _addProduct,
-                behavior: HitTestBehavior.opaque,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 4),
-                  child: Text(
-                    '+ Add product',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
-                      color: _kPrimaryGreen,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  GestureDetector(
+                    onTap: _addProduct,
+                    behavior: HitTestBehavior.opaque,
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 4),
+                      child: Text(
+                        '+ Add product',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: _kPrimaryGreen,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                  GestureDetector(
+                    onTap: _deleteProduct,
+                    behavior: HitTestBehavior.opaque,
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 4),
+                      child: Text(
+                        'Delete product',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFFDC2626),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 10),
               const Text(
