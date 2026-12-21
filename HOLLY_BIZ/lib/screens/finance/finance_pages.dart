@@ -1,19 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:holly_biz/services/app_store.dart';
+import 'package:provider/provider.dart';
 
 import '../../main.dart';
 
-import '../../services/business_event_service.dart';
-import '../../services/financial_entry_service.dart';
-import '../../services/financial_summary_service.dart';
 import 'financial_dashboard_pages.dart';
 import 'report_pages.dart';
 import '../../models/financial_entry.dart';
 import '../../models/business_event.dart';
 import '../../models/enums.dart';
 
-BusinessEventService eventService = BusinessEventService();
-FinancialEntryService entryService = FinancialEntryService();
-FinancialSummaryService summaryService = FinancialSummaryService();
+import '../../widgets/formatters.dart';
 
 class EventFinancesPage extends StatefulWidget {
   const EventFinancesPage({super.key});
@@ -29,24 +26,13 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
     return (title.isEmpty) ? "Unnamed Event" : title;
   }
 
-  String _formatRMFromCents(int cents) {
-    final isNegative = cents < 0;
-    final absCents = cents.abs();
-    final ringgit = absCents ~/ 100;
-    final sen = (absCents % 100).toString().padLeft(2, '0');
-    final formattedRinggit = ringgit.toString().replaceAllMapped(
-      RegExp(r'\B(?=(\d{3})+(?!\d))'),
-      (match) => ',',
-    );
-
-    return '${isNegative ? '-' : ''}RM $formattedRinggit.$sen';
-  }
-
   @override
   Widget build(BuildContext context) {
+    final appStore = context.read<AppStore>();
+
     return Scaffold(
       body: StreamBuilder<List<BusinessEvent>>(
-        stream: eventService.getEvents(),
+        stream: appStore.eventService.getEvents(),
         builder: (context, eventSnapshot) {
           if (eventSnapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -223,7 +209,9 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                   ),
                   SizedBox(height: 30),
                   StreamBuilder(
-                    stream: summaryService.getSummary(currentEvent.id!),
+                    stream: appStore.summaryService.getSummary(
+                      currentEvent.id!,
+                    ),
                     builder: (context, summarySnapshot) {
                       if (summarySnapshot.connectionState ==
                           ConnectionState.waiting) {
@@ -241,7 +229,9 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                       final cogs = summary?.cogsCents ?? 0;
 
                       return StreamBuilder(
-                        stream: entryService.getEntries(currentEvent!.id!),
+                        stream: appStore.entryService.getEntries(
+                          currentEvent!.id!,
+                        ),
                         builder: (context, entrySnapshot) {
                           if (entrySnapshot.connectionState ==
                               ConnectionState.waiting) {
@@ -262,7 +252,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                               const Text("Current Event Profits"),
                               SizedBox(height: 5),
                               Text(
-                                _formatRMFromCents(profit),
+                                formatMoney(profit),
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 30,
@@ -274,7 +264,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text("Income"),
-                                  Text(_formatRMFromCents(totalIncome)),
+                                  Text(formatMoney(totalIncome)),
                                 ],
                               ),
                               Divider(
@@ -287,7 +277,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text("Ingredients used"),
-                                  Text(_formatRMFromCents(cogs)),
+                                  Text(formatMoney(cogs)),
                                 ],
                               ),
                               Divider(
@@ -300,7 +290,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text("Operating expenses"),
-                                  Text(_formatRMFromCents(totalExpenses)),
+                                  Text(formatMoney(totalExpenses)),
                                 ],
                               ),
                               Divider(
@@ -316,7 +306,7 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
                   ),
                   ElevatedButton(
                     onPressed: () {
-                      addEntry(currentEvent!);
+                      addEntry(context, currentEvent!.id!);
                     },
                     child: Text("+ Add Entry"),
                   ),
@@ -352,186 +342,6 @@ class _EventFinancesPageState extends State<EventFinancesPage> {
       ),
     );
   }
-
-  Future<void> addEntry(BusinessEvent event) async {
-    final eventId = event.id;
-    if (eventId == null || eventId.isEmpty) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text("No Event Selected")));
-      return;
-    }
-
-    final labelController = TextEditingController();
-    final amountController = TextEditingController();
-    EntryType selectedType = EntryType.additionalIncome;
-    String? errorText;
-    bool isSaving = false;
-    DateTime? selectedDate;
-
-    try {
-      final bool? created = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) {
-          return StatefulBuilder(
-            builder: (context, setDialogState) {
-              Future<void> pickDate() async {
-                final DateTime? picked = await showDatePicker(
-                  context: context,
-                  initialDate: selectedDate ?? DateTime.now(),
-                  firstDate: DateTime(2000),
-                  lastDate: DateTime(2100),
-                );
-
-                if (picked != null && picked != selectedDate) {
-                  setDialogState(() {
-                    selectedDate = picked;
-                  });
-                }
-              }
-
-              return AlertDialog(
-                title: const Text("Add Financial Entry"),
-                content: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextField(
-                        controller: labelController,
-                        enabled: !isSaving,
-                        decoration: const InputDecoration(labelText: "Label"),
-                      ),
-                      SizedBox(height: 15),
-                      DropdownButtonFormField<EntryType>(
-                        initialValue: selectedType,
-                        decoration: const InputDecoration(
-                          labelText: "Entry Type",
-                        ),
-                        items: const [
-                          DropdownMenuItem(
-                            value: EntryType.additionalIncome,
-                            child: Text("Additional Income"),
-                          ),
-                          DropdownMenuItem(
-                            value: EntryType.operatingExpense,
-                            child: Text("Operating Expense"),
-                          ),
-                        ],
-                        onChanged: isSaving
-                            ? null
-                            : (EntryType? value) {
-                                if (value != null) {
-                                  setDialogState(() {
-                                    selectedType = value;
-                                  });
-                                }
-                              },
-                      ),
-                      SizedBox(height: 15),
-                      TextField(
-                        controller: amountController,
-                        enabled: !isSaving,
-                        decoration: InputDecoration(
-                          labelText: "Amount (RM)",
-                          errorText: errorText,
-                        ),
-                      ),
-                      SizedBox(height: 20),
-                      ListTile(
-                        leading: const Icon(Icons.calendar_today),
-                        title: Text(
-                          selectedDate == null
-                              ? "Select date for entry"
-                              : "Entry Date ${selectedDate!.day}/${selectedDate!.month}/${selectedDate!.year}",
-                        ),
-                        onTap: pickDate,
-                      ),
-                    ],
-                  ),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: isSaving
-                        ? null
-                        : () => Navigator.pop(dialogContext, false),
-                    child: const Text("Cancel"),
-                  ),
-                  ElevatedButton(
-                    onPressed: isSaving
-                        ? null
-                        : () async {
-                            final parseRm = double.tryParse(
-                              amountController.text.trim(),
-                            );
-                            if (parseRm == null || parseRm <= 0) {
-                              setDialogState(() {
-                                errorText =
-                                    "Enter a Valid Amount Greater than 0";
-                              });
-                              return;
-                            }
-
-                            setDialogState(() {
-                              errorText = null;
-                              isSaving = true;
-                            });
-
-                            final amountCents = (parseRm * 100).round();
-                            final trimmedLabel = labelController.text.trim();
-
-                            final newEntry = FinancialEntry(
-                              id: "Entry-${DateTime.now().millisecondsSinceEpoch}",
-                              eventId: eventId,
-                              type: selectedType,
-                              label: trimmedLabel.isEmpty
-                                  ? "Untitled Entry"
-                                  : trimmedLabel,
-                              amountCents: amountCents,
-                              occurredAt: selectedDate ?? DateTime.now(),
-                            );
-
-                            try {
-                              await entryService.addEntry(newEntry);
-                              await summaryService.applyEntryToSummary(
-                                eventId: eventId,
-                                type: selectedType,
-                                amountCents: amountCents,
-                              );
-                              if (dialogContext.mounted) {
-                                Navigator.pop(dialogContext, true);
-                              }
-                            } catch (e) {
-                              if (dialogContext.mounted) {
-                                setDialogState(() {
-                                  isSaving = false;
-                                  errorText = "Failed to save entry: $e";
-                                });
-                              }
-                            }
-                          },
-                    child: isSaving
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text("Save"),
-                  ),
-                ],
-              );
-            },
-          );
-        },
-      );
-      if (created == true && mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text("Entry added")));
-      }
-    } finally {
-      labelController.dispose();
-      amountController.dispose();
-    }
-  }
 }
 
 class EventEntriesPage extends StatefulWidget {
@@ -561,18 +371,6 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
     }
   }
 
-  String _formatRMFromCents(int cents) {
-    final isNegative = cents < 0;
-    final absCents = cents.abs();
-    final ringgit = absCents ~/ 100;
-    final sen = (absCents % 100).toString().padLeft(2, '0');
-    final formattedRinggit = ringgit.toString().replaceAllMapped(
-      RegExp(r'\B(?=(\d{3})+(?!\d))'),
-      (match) => ',',
-    );
-    return '${isNegative ? '-' : ''}RM $formattedRinggit.$sen';
-  }
-
   String _formatDate(DateTime? date) {
     if (date == null) return "";
     final day = date.day.toString().padLeft(2, '0');
@@ -582,6 +380,7 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
 
   @override
   Widget build(BuildContext context) {
+    final appStore = context.read<AppStore>();
     final eventId = widget.eventId;
 
     return Scaffold(
@@ -590,7 +389,7 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
           ? null
           : FloatingActionButton(
               onPressed: () {
-                addEntry();
+                addEntry(context, eventId);
               },
               tooltip: "Add Entry",
               child: const Icon(Icons.add),
@@ -599,7 +398,7 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
       body: eventId == null
           ? const Center(child: Text("No Event Selected"))
           : StreamBuilder<List<BusinessEvent>>(
-              stream: eventService.getEvents(),
+              stream: appStore.eventService.getEvents(),
               builder: (context, eventSnapshot) {
                 BusinessEvent? event;
                 if (eventSnapshot.hasData) {
@@ -611,7 +410,7 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
                   }
                 }
                 return StreamBuilder<List<FinancialEntry>>(
-                  stream: entryService.getEntries(eventId),
+                  stream: appStore.entryService.getEntries(eventId),
                   builder: (context, entrySnapshot) {
                     if (entrySnapshot.connectionState ==
                         ConnectionState.waiting) {
@@ -651,7 +450,7 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
                                   final entry = entries[index];
                                   final isIncome =
                                       entry.type == EntryType.additionalIncome;
-                                  final amountText = _formatRMFromCents(
+                                  final amountText = formatMoney(
                                     entry.amountCents,
                                   );
                                   final dateText = _formatDate(
@@ -727,17 +526,20 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
                                                         );
 
                                                     if (editedEntry == null ||
-                                                        !context.mounted)
+                                                        !context.mounted) {
                                                       return;
+                                                    }
 
                                                     try {
-                                                      await entryService
+                                                      await appStore
+                                                          .entryService
                                                           .updateEntry(
                                                             editedEntry,
                                                           );
                                                     } catch (e) {
-                                                      if (!context.mounted)
+                                                      if (!context.mounted) {
                                                         return;
+                                                      }
                                                       ScaffoldMessenger.of(
                                                         context,
                                                       ).showSnackBar(
@@ -769,12 +571,14 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
                                                     final amountCents =
                                                         entry.amountCents;
                                                     try {
-                                                      await entryService
+                                                      await appStore
+                                                          .entryService
                                                           .deleteEntry(
                                                             eventId,
                                                             entry.id,
                                                           );
-                                                      await summaryService
+                                                      await appStore
+                                                          .summaryService
                                                           .revertEntryFromSummary(
                                                             eventId: eventId,
                                                             type: entry.type,
@@ -782,8 +586,9 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
                                                                 amountCents,
                                                           );
                                                     } catch (e) {
-                                                      if (!context.mounted)
+                                                      if (!context.mounted) {
                                                         return;
+                                                      }
                                                       ScaffoldMessenger.of(
                                                         context,
                                                       ).showSnackBar(
@@ -814,197 +619,6 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
               },
             ),
     );
-  }
-
-  Future<void> addEntry() async {
-    final eventId = widget.eventId;
-    if (eventId == null || eventId.isEmpty) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text("No Event Selected")));
-      return;
-    }
-
-    final labelController = TextEditingController();
-    final amountController = TextEditingController();
-    EntryType selectedType = EntryType.additionalIncome;
-    String? errorText;
-    bool isSaving = false;
-    DateTime? selectedDate;
-
-    try {
-      final bool? created = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) {
-          return StatefulBuilder(
-            builder: (context, setDialogState) {
-              Future<void> pickDate() async {
-                final DateTime? picked = await showDatePicker(
-                  context: context,
-                  initialDate: selectedDate ?? DateTime.now(),
-                  firstDate: DateTime(2000),
-                  lastDate: DateTime(2100),
-                );
-
-                if (picked != null && picked != selectedDate) {
-                  setDialogState(() {
-                    selectedDate = picked;
-                  });
-                }
-              }
-
-              return AlertDialog(
-                title: const Text("Add Financial Entry"),
-                content: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextField(
-                        controller: labelController,
-                        enabled: !isSaving,
-                        decoration: const InputDecoration(labelText: "Label"),
-                      ),
-                      const SizedBox(height: 15),
-                      DropdownButtonFormField<EntryType>(
-                        initialValue: selectedType,
-                        decoration: const InputDecoration(
-                          labelText: "Entry Type",
-                        ),
-                        items: const [
-                          DropdownMenuItem(
-                            value: EntryType.additionalIncome,
-                            child: Text("Additional Income"),
-                          ),
-                          DropdownMenuItem(
-                            value: EntryType.operatingExpense,
-                            child: Text("Operating Expense"),
-                          ),
-                        ],
-                        onChanged: isSaving
-                            ? null
-                            : (EntryType? value) {
-                                if (value != null) {
-                                  setDialogState(() {
-                                    selectedType = value;
-                                  });
-                                }
-                              },
-                      ),
-                      const SizedBox(height: 15),
-                      TextField(
-                        controller: amountController,
-                        enabled: !isSaving,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: InputDecoration(
-                          labelText: "Amount (RM)",
-                          errorText: errorText,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      ListTile(
-                        enabled: !isSaving,
-                        leading: const Icon(Icons.calendar_today),
-                        title: Text(
-                          selectedDate == null
-                              ? "Select date for entry"
-                              : "Entry Date ${selectedDate!.day}/${selectedDate!.month}/${selectedDate!.year}",
-                        ),
-                        onTap: pickDate,
-                      ),
-                    ],
-                  ),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: isSaving
-                        ? null
-                        : () => Navigator.pop(dialogContext, false),
-                    child: const Text("Cancel"),
-                  ),
-                  ElevatedButton(
-                    onPressed: isSaving
-                        ? null
-                        : () async {
-                            final parsedRM = double.tryParse(
-                              amountController.text.trim(),
-                            );
-                            if (parsedRM == null || parsedRM <= 0) {
-                              setDialogState(() {
-                                errorText =
-                                    "Enter a valid amount greater than 0";
-                              });
-                              return;
-                            }
-
-                            setDialogState(() {
-                              errorText = null;
-                              isSaving = true;
-                            });
-
-                            final amountCents = (parsedRM * 100).round();
-                            final trimmedLabel = labelController.text.trim();
-                            final entryDate = selectedDate == null
-                                ? DateTime.now()
-                                : DateTime(
-                                    selectedDate!.year,
-                                    selectedDate!.month,
-                                    selectedDate!.day,
-                                  );
-
-                            final newEntry = FinancialEntry(
-                              id: "Entry-${DateTime.now().millisecondsSinceEpoch}",
-                              eventId: eventId,
-                              type: selectedType,
-                              label: trimmedLabel.isEmpty
-                                  ? "Untitled Entry"
-                                  : trimmedLabel,
-                              amountCents: amountCents,
-                              occurredAt: entryDate,
-                            );
-
-                            try {
-                              await entryService.addEntry(newEntry);
-                              await summaryService.applyEntryToSummary(
-                                eventId: eventId,
-                                type: selectedType,
-                                amountCents: amountCents,
-                              );
-                              if (dialogContext.mounted) {
-                                Navigator.pop(dialogContext, true);
-                              }
-                            } catch (e) {
-                              if (dialogContext.mounted) {
-                                setDialogState(() {
-                                  isSaving = false;
-                                  errorText = "Failed to save entry: $e";
-                                });
-                              }
-                            }
-                          },
-                    child: isSaving
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text("Save"),
-                  ),
-                ],
-              );
-            },
-          );
-        },
-      );
-      if (created == true && mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text("Entry added")));
-      }
-    } finally {
-      labelController.dispose();
-      amountController.dispose();
-    }
   }
 
   Future<FinancialEntry?> _editEntry(
@@ -1158,5 +772,184 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
         );
       },
     );
+  }
+}
+
+Future<void> addEntry(BuildContext context, String eventId) async {
+  final appStore = context.read<AppStore>();
+  if (eventId.isEmpty) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text("No Event Selected")));
+    return;
+  }
+
+  final labelController = TextEditingController();
+  final amountController = TextEditingController();
+  EntryType selectedType = EntryType.additionalIncome;
+  String? errorText;
+  bool isSaving = false;
+  DateTime? selectedDate;
+
+  try {
+    final bool? created = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            Future<void> pickDate() async {
+              final DateTime? picked = await showDatePicker(
+                context: context,
+                initialDate: selectedDate ?? DateTime.now(),
+                firstDate: DateTime(2000),
+                lastDate: DateTime(2100),
+              );
+
+              if (picked != null && picked != selectedDate) {
+                setDialogState(() {
+                  selectedDate = picked;
+                });
+              }
+            }
+
+            return AlertDialog(
+              title: const Text("Add Financial Entry"),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: labelController,
+                      enabled: !isSaving,
+                      decoration: const InputDecoration(labelText: "Label"),
+                    ),
+                    SizedBox(height: 15),
+                    DropdownButtonFormField<EntryType>(
+                      initialValue: selectedType,
+                      decoration: const InputDecoration(
+                        labelText: "Entry Type",
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: EntryType.additionalIncome,
+                          child: Text("Additional Income"),
+                        ),
+                        DropdownMenuItem(
+                          value: EntryType.operatingExpense,
+                          child: Text("Operating Expense"),
+                        ),
+                      ],
+                      onChanged: isSaving
+                          ? null
+                          : (EntryType? value) {
+                              if (value != null) {
+                                setDialogState(() {
+                                  selectedType = value;
+                                });
+                              }
+                            },
+                    ),
+                    SizedBox(height: 15),
+                    TextField(
+                      controller: amountController,
+                      enabled: !isSaving,
+                      decoration: InputDecoration(
+                        labelText: "Amount (RM)",
+                        errorText: errorText,
+                      ),
+                    ),
+                    SizedBox(height: 20),
+                    ListTile(
+                      leading: const Icon(Icons.calendar_today),
+                      title: Text(
+                        selectedDate == null
+                            ? "Select date for entry"
+                            : "Entry Date ${selectedDate!.day}/${selectedDate!.month}/${selectedDate!.year}",
+                      ),
+                      onTap: pickDate,
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSaving
+                      ? null
+                      : () => Navigator.pop(dialogContext, false),
+                  child: const Text("Cancel"),
+                ),
+                ElevatedButton(
+                  onPressed: isSaving
+                      ? null
+                      : () async {
+                          final parseRm = double.tryParse(
+                            amountController.text.trim(),
+                          );
+                          if (parseRm == null || parseRm <= 0) {
+                            setDialogState(() {
+                              errorText = "Enter a Valid Amount Greater than 0";
+                            });
+                            return;
+                          }
+
+                          setDialogState(() {
+                            errorText = null;
+                            isSaving = true;
+                          });
+
+                          final amountCents = (parseRm * 100).round();
+                          final trimmedLabel = labelController.text.trim();
+
+                          final newEntry = FinancialEntry(
+                            id: "Entry-${DateTime.now().millisecondsSinceEpoch}",
+                            eventId: eventId,
+                            type: selectedType,
+                            label: trimmedLabel.isEmpty
+                                ? "Untitled Entry"
+                                : trimmedLabel,
+                            amountCents: amountCents,
+                            occurredAt: selectedDate ?? DateTime.now(),
+                          );
+
+                          try {
+                            await appStore.entryService.addEntry(newEntry);
+                            await appStore.summaryService.applyEntryToSummary(
+                              eventId: eventId,
+                              type: selectedType,
+                              amountCents: amountCents,
+                            );
+                            if (dialogContext.mounted) {
+                              Navigator.pop(dialogContext, true);
+                            }
+                          } catch (e) {
+                            if (dialogContext.mounted) {
+                              setDialogState(() {
+                                isSaving = false;
+                                errorText = "Failed to save entry: $e";
+                              });
+                            }
+                          }
+                        },
+                  child: isSaving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text("Save"),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    if (created == true && context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text("Entry added")));
+    }
+  } finally {
+    labelController.dispose();
+    amountController.dispose();
   }
 }

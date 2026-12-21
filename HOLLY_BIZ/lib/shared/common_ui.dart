@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+export '../widgets/formatters.dart'
+    show formatMoney, formatShortDate, formatFullDate;
+
 const hollyPrimary = Color(0xFF285A47);
 const hollyBackground = Color(0xFFFCFDFB);
 
@@ -48,17 +51,23 @@ class SecondaryAppBar extends StatelessWidget implements PreferredSizeWidget {
 }
 
 class MainNavigationBar extends StatelessWidget {
-  const MainNavigationBar({super.key, required this.selectedIndex});
+  const MainNavigationBar({
+    super.key,
+    required this.selectedIndex,
+    this.compact = false,
+  });
   final int selectedIndex;
+  final bool compact;
   @override
   Widget build(BuildContext context) {
     const labels = ['Home', 'Sales', 'Stock', 'More'];
     const routes = ['/home', '/sales', '/inventory', '/more'];
     const icons = ['home', 'sales', 'stock'];
-    return NavigationBar(
+    final navigation = NavigationBar(
+      height: compact ? 72 : null,
       selectedIndex: selectedIndex,
       backgroundColor: hollyBackground,
-      indicatorColor: const Color(0xFFDCECE3),
+      indicatorColor: compact ? Colors.transparent : const Color(0xFFDCECE3),
       onDestinationSelected: (index) {
         final currentRoute = ModalRoute.of(context)?.settings.name;
         if (currentRoute == routes[index] ||
@@ -72,16 +81,49 @@ class MainNavigationBar extends StatelessWidget {
         (index) => NavigationDestination(
           label: labels[index],
           icon: index == 3
-              ? const Icon(Icons.more_horiz)
+              ? Icon(
+                  Icons.more_horiz,
+                  size: compact ? 20 : null,
+                  color: compact ? const Color(0xFF626F65) : null,
+                )
               : SvgPicture.asset(
                   'assets/icons/${icons[index]}.svg',
-                  width: 24,
-                  height: 24,
+                  width: compact ? 20 : 24,
+                  height: compact ? 20 : 24,
                   colorFilter: ColorFilter.mode(
-                    index == selectedIndex ? hollyPrimary : Colors.black54,
+                    index == selectedIndex
+                        ? hollyPrimary
+                        : compact
+                        ? const Color(0xFF626F65)
+                        : Colors.black54,
                     BlendMode.srcIn,
                   ),
                 ),
+        ),
+      ),
+    );
+    if (!compact) return navigation;
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: Color(0xFFE8ECE7))),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 1, 24, 0),
+        child: NavigationBarTheme(
+          data: NavigationBarThemeData(
+            labelTextStyle: WidgetStateProperty.resolveWith(
+              (states) => TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12,
+                height: 1.5,
+                fontWeight: FontWeight.w500,
+                color: states.contains(WidgetState.selected)
+                    ? hollyPrimary
+                    : const Color(0xFF626F65),
+              ),
+            ),
+          ),
+          child: navigation,
         ),
       ),
     );

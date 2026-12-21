@@ -46,5 +46,14 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+# Original-file backup.
+original-files-backup.zip
 
+# Firebase configuration is supplied locally or by GitHub Actions Secrets.
 firebase_options.dart
+
+# Local AI backend secrets and generated files.
+/functions/.secret.local
+/functions/.env*
+/functions/node_modules/
+/functions/lib/

@@ -4,13 +4,11 @@ import '../../models/business_event.dart';
 import '../../models/financial_summary.dart';
 import '../../models/enums.dart';
 
-import '../../services/business_event_service.dart';
-import '../../services/financial_entry_service.dart';
-import '../../services/financial_summary_service.dart';
+import '../../services/app_store.dart';
 
-BusinessEventService eventService = BusinessEventService();
-FinancialEntryService entryService = FinancialEntryService();
-FinancialSummaryService summaryService = FinancialSummaryService();
+import 'package:provider/provider.dart';
+
+import '../../widgets/formatters.dart';
 
 class FinancialRecordsPage extends StatefulWidget {
   final String? eventId;
@@ -27,18 +25,6 @@ class _FinancialRecordsPageState extends State<FinancialRecordsPage> {
     if (event == null) return "Unknown Event";
     final title = event.name.trim();
     return (title.isEmpty) ? "Unnamed Event" : title;
-  }
-
-  String _formatRMFromCents(int cents) {
-    final isNegative = cents < 0;
-    final absCents = cents.abs();
-    final ringgit = absCents ~/ 100;
-    final sen = (absCents % 100).toString().padLeft(2, '0');
-    final formattedRinggit = ringgit.toString().replaceAllMapped(
-      RegExp(r'\B(?=(\d{3})+(?!\d))'),
-      (match) => ',',
-    );
-    return '${isNegative ? '-' : ''}RM $formattedRinggit.$sen';
   }
 
   String _formatDate(DateTime? date) {
@@ -106,13 +92,14 @@ class _FinancialRecordsPageState extends State<FinancialRecordsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final appStore = context.read<AppStore>();
     final eventId = widget.eventId;
     final compareEventId = widget.compareEventId;
 
     return Scaffold(
       appBar: AppBar(title: Text("Financial Records")),
       body: StreamBuilder<List<BusinessEvent>>(
-        stream: eventService.getEvents(),
+        stream: appStore.eventService.getEvents(),
         builder: (context, eventSnapshot) {
           final events = eventSnapshot.data ?? [];
           if (events.isEmpty) {
@@ -179,10 +166,12 @@ class _FinancialRecordsPageState extends State<FinancialRecordsPage> {
                   ),
                   SizedBox(height: 25),
                   StreamBuilder<FinancialSummary?>(
-                    stream: summaryService.getSummary(eventId!),
+                    stream: appStore.summaryService.getSummary(eventId!),
                     builder: (context, summarySnapshotA) {
                       return StreamBuilder(
-                        stream: summaryService.getSummary(compareEventId!),
+                        stream: appStore.summaryService.getSummary(
+                          compareEventId!,
+                        ),
                         builder: (context, summarySnapshotB) {
                           if (summarySnapshotA.connectionState ==
                                   ConnectionState.waiting ||
@@ -220,18 +209,10 @@ class _FinancialRecordsPageState extends State<FinancialRecordsPage> {
                                     cells: <DataCell>[
                                       DataCell(Text("Income")),
                                       DataCell(
-                                        Text(
-                                          _formatRMFromCents(
-                                            metricsA.incomeCents,
-                                          ),
-                                        ),
+                                        Text(formatMoney(metricsA.incomeCents)),
                                       ),
                                       DataCell(
-                                        Text(
-                                          _formatRMFromCents(
-                                            metricsB.incomeCents,
-                                          ),
-                                        ),
+                                        Text(formatMoney(metricsB.incomeCents)),
                                       ),
                                     ],
                                   ),
@@ -239,18 +220,10 @@ class _FinancialRecordsPageState extends State<FinancialRecordsPage> {
                                     cells: <DataCell>[
                                       DataCell(Text("Ingredient Used")),
                                       DataCell(
-                                        Text(
-                                          _formatRMFromCents(
-                                            metricsA.cogsCents,
-                                          ),
-                                        ),
+                                        Text(formatMoney(metricsA.cogsCents)),
                                       ),
                                       DataCell(
-                                        Text(
-                                          _formatRMFromCents(
-                                            metricsB.cogsCents,
-                                          ),
-                                        ),
+                                        Text(formatMoney(metricsB.cogsCents)),
                                       ),
                                     ],
                                   ),
@@ -259,16 +232,12 @@ class _FinancialRecordsPageState extends State<FinancialRecordsPage> {
                                       DataCell(Text("Operating Expenses")),
                                       DataCell(
                                         Text(
-                                          _formatRMFromCents(
-                                            metricsA.operatingCents,
-                                          ),
+                                          formatMoney(metricsA.operatingCents),
                                         ),
                                       ),
                                       DataCell(
                                         Text(
-                                          _formatRMFromCents(
-                                            metricsB.operatingCents,
-                                          ),
+                                          formatMoney(metricsB.operatingCents),
                                         ),
                                       ),
                                     ],
@@ -277,18 +246,10 @@ class _FinancialRecordsPageState extends State<FinancialRecordsPage> {
                                     cells: <DataCell>[
                                       DataCell(Text("Event Profit")),
                                       DataCell(
-                                        Text(
-                                          _formatRMFromCents(
-                                            metricsA.profitCents,
-                                          ),
-                                        ),
+                                        Text(formatMoney(metricsA.profitCents)),
                                       ),
                                       DataCell(
-                                        Text(
-                                          _formatRMFromCents(
-                                            metricsB.profitCents,
-                                          ),
-                                        ),
+                                        Text(formatMoney(metricsB.profitCents)),
                                       ),
                                     ],
                                   ),

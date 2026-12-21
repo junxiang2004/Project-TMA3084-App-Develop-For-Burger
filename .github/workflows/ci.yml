@@ -20,12 +20,6 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Write firebase_options.dart from secret
-        env:
-          FIREBASE_OPTIONS_DART: ${{ secrets.FIREBASE_OPTIONS_DART }}
-        run: |
-          printf '%s\n' "$FIREBASE_OPTIONS_DART" > lib/firebase_options.dart        
-
       - name: Set Up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -39,13 +33,22 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Format Generated Firebase Options
-        run: dart format lib/firebase_options.dart
+      - name: Restore Firebase Configuration
+        env:
+          FIREBASE_OPTIONS_DART: ${{ secrets.FIREBASE_OPTIONS_DART }}
+        run: |
+          if [ -z "$FIREBASE_OPTIONS_DART" ]; then
+            echo "::error::FIREBASE_OPTIONS_DART repository secret is missing."
+            exit 1
+          fi
+          printf '%s\n' "$FIREBASE_OPTIONS_DART" > lib/firebase_options.dart
+          dart format lib/firebase_options.dart
 
       - name: Check Dart Formatting
         run: dart format --output=none --set-exit-if-changed .
 
       - name: Analyze Flutter Code
+        # Report existing team style infos while keeping errors and warnings fatal.
         run: flutter analyze --no-fatal-infos
 
       - name: Run Automated Tests with coverage
@@ -64,5 +67,5 @@ jobs:
         if: always()
         with:
           name: flutter-coverage-report
-          path: HOLLY_BIZ/coverage/lcov.info
+          path: coverage/lcov.info
           if-no-files-found: warn

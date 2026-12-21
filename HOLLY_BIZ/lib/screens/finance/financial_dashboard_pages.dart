@@ -2,20 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../../models/financial_entry.dart';
 import '../../models/receipt.dart';
-import '../../services/sales_service.dart';
 
 import '../../models/business_event.dart';
 import '../../models/enums.dart';
 import 'bar_chart.dart';
 
-import '../../services/business_event_service.dart';
-import '../../services/financial_entry_service.dart';
-import '../../services/financial_summary_service.dart';
+import '../../services/app_store.dart';
 
-BusinessEventService eventService = BusinessEventService();
-FinancialEntryService entryService = FinancialEntryService();
-FinancialSummaryService summaryService = FinancialSummaryService();
-SalesService salesService = SalesService();
+import 'package:provider/provider.dart';
+
+import '../../widgets/formatters.dart';
 
 List<EventDailyFinance> dailyFinance({
   required BusinessEvent event,
@@ -105,9 +101,10 @@ class _FinancialDashboardPagesState extends State<FinancialDashboardPages> {
 
   @override
   Widget build(BuildContext context) {
+    final appStore = context.read<AppStore>();
     return Scaffold(
       body: StreamBuilder<List<BusinessEvent>>(
-        stream: eventService.getEvents(),
+        stream: appStore.eventService.getEvents(),
         builder: (context, eventSnapshot) {
           if (eventSnapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -135,21 +132,8 @@ class _FinancialDashboardPagesState extends State<FinancialDashboardPages> {
             return const Center(child: Text("Selected event is missing an ID"));
           }
 
-          String formatRMFromCents(int cents) {
-            final isNegative = cents < 0;
-            final absCents = cents.abs();
-            final ringgit = absCents ~/ 100;
-            final sen = (absCents % 100).toString().padLeft(2, '0');
-            final formattedRinggit = ringgit.toString().replaceAllMapped(
-              RegExp(r'\B(?=(\d{3})+(?!\d))'),
-              (match) => ',',
-            );
-
-            return '${isNegative ? '-' : ''}RM $formattedRinggit.$sen';
-          }
-
           return StreamBuilder<List<Receipt>>(
-            stream: salesService.getReceipts(),
+            stream: appStore.salesService.getReceipts(),
             builder: (context, receiptSnapshot) {
               if (receiptSnapshot.connectionState == ConnectionState.waiting &&
                   !receiptSnapshot.hasData) {
@@ -161,7 +145,7 @@ class _FinancialDashboardPagesState extends State<FinancialDashboardPages> {
                 );
               }
               return StreamBuilder(
-                stream: entryService.getEntries(eventId),
+                stream: appStore.entryService.getEntries(eventId),
                 builder: (context, entriesSnapshot) {
                   if (entriesSnapshot.connectionState ==
                           ConnectionState.waiting &&
@@ -175,7 +159,7 @@ class _FinancialDashboardPagesState extends State<FinancialDashboardPages> {
                   }
 
                   return StreamBuilder(
-                    stream: summaryService.getSummary(eventId),
+                    stream: appStore.summaryService.getSummary(eventId),
                     builder: (context, summarySnapshot) {
                       if (summarySnapshot.connectionState ==
                               ConnectionState.waiting &&
@@ -260,7 +244,7 @@ class _FinancialDashboardPagesState extends State<FinancialDashboardPages> {
                                               style: TextStyle(fontSize: 13),
                                             ),
                                             Text(
-                                              formatRMFromCents(totalIncome),
+                                              formatMoney(totalIncome),
                                               style: TextStyle(
                                                 fontWeight: FontWeight.bold,
                                                 fontSize: 16,
@@ -282,7 +266,7 @@ class _FinancialDashboardPagesState extends State<FinancialDashboardPages> {
                                               style: TextStyle(fontSize: 13),
                                             ),
                                             Text(
-                                              formatRMFromCents(profit),
+                                              formatMoney(profit),
                                               style: TextStyle(
                                                 fontWeight: FontWeight.bold,
                                                 fontSize: 16,
