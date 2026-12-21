@@ -67,5 +67,5 @@ jobs:
         if: always()
         with:
           name: flutter-coverage-report
-          path: coverage/lcov.info
+          path: HOLLY_BIZ/coverage/lcov.info
           if-no-files-found: warn
