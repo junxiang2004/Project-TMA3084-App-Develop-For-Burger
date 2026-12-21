@@ -388,6 +388,7 @@ class _TodayFinance extends StatefulWidget {
 class _TodayFinanceState extends State<_TodayFinance> {
   late Stream<List<Map<String, dynamic>>> _receipts;
   late Stream<List<Map<String, dynamic>>> _entries;
+  String _bestSeller = '—';
 
   @override
   void initState() {
@@ -397,7 +398,12 @@ class _TodayFinanceState extends State<_TodayFinance> {
 
   void _loadFinance() {
     // Create these once, rather than restarting listeners on every build.
-    _receipts = widget.service.watchReceipts(widget.eventId);
+    _bestSeller = '—';
+    _receipts = widget.service.watchReceipts(widget.eventId).map((records) {
+      // Count again only when the receipt data changes.
+      _bestSeller = getBestSeller(records, widget.eventId);
+      return records;
+    });
     _entries = widget.service.watchEntries(widget.eventId);
   }
 
@@ -435,12 +441,13 @@ class _TodayFinanceState extends State<_TodayFinance> {
                     hasError = true;
                   }
                 }
-                return _buildFigures(data, hasError);
+                final bestSeller = receipts.hasError ? '—' : _bestSeller;
+                return _buildFigures(data, hasError, bestSeller);
               },
             ),
       );
 
-  Widget _buildFigures(HomeFinance? data, bool hasError) {
+  Widget _buildFigures(HomeFinance? data, bool hasError, String bestSeller) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -470,6 +477,10 @@ class _TodayFinanceState extends State<_TodayFinance> {
               ),
             ],
           ),
+        const SizedBox(height: 24),
+        const Text('Best seller', style: _captionStyle),
+        const SizedBox(height: 8),
+        Text(bestSeller, style: const TextStyle(fontSize: 14, height: 20 / 14)),
       ],
     );
   }

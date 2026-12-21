@@ -78,6 +78,42 @@ class HomeEvent {
   }
 }
 
+String getBestSeller(List<Map<String, dynamic>> receipts, String eventId) {
+  final quantities = <String, int>{};
+  final names = <String, String>{};
+
+  // Add up each product's quantity for the whole event.
+  for (final receipt in receipts) {
+    final status = (receipt['status'] as String? ?? 'active').toLowerCase();
+    if (receipt['eventId'] != eventId || status != 'active') continue;
+
+    for (final raw in receipt['items'] as List) {
+      final item = raw as Map;
+      final id = item['productId'] as String;
+      final quantity = item['quantity'] as int;
+      quantities[id] = (quantities[id] ?? 0) + quantity;
+      names[id] = item['productNameSnapshot'] as String;
+    }
+  }
+
+  if (quantities.isEmpty) return 'No sales yet';
+
+  // Find the highest quantity sold.
+  var highest = 0;
+  for (final quantity in quantities.values) {
+    if (quantity > highest) highest = quantity;
+  }
+
+  // Include all products if they have the same top quantity.
+  final winners = <String>[];
+  for (final id in quantities.keys) {
+    if (quantities[id] == highest) {
+      winners.add('${names[id]} · $highest sold');
+    }
+  }
+  return winners.join(', ');
+}
+
 class HomeFinance {
   const HomeFinance({
     required this.day,
