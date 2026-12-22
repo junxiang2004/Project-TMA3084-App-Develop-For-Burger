@@ -188,13 +188,15 @@ class ProductEditorPageState extends State<ProductEditorPage> {
 
   int? _calculateDraftTotalCostCents(AppStore store) {
     int total = 0;
+    bool hasIngredient = false;
     for (final RecipeItem item in recipeDraft) {
       if (item.quantityPerProduct.milliUnits <= 0) continue;
+      hasIngredient = true;
       final int? lineCents = calculateRecipeItemCostCents(store, item);
       if (lineCents == null) return null;
       total += lineCents;
     }
-    return total;
+    return hasIngredient ? total : null;
   }
 
   Future<void> submit() async {
@@ -213,17 +215,29 @@ class ProductEditorPageState extends State<ProductEditorPage> {
       return;
     }
 
-    if (parsedPrice == null || parsedPrice < 0) {
+    if (parsedPrice == null ||
+        !parsedPrice.isFinite ||
+        (parsedPrice * 100).round() <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please enter a valid selling price.')),
       );
       return;
     }
+    final int sellingPriceCents = (parsedPrice * 100).round();
 
     _syncDraftFromControllers();
     final List<RecipeItem> filteredRecipe = recipeDraft
         .where((RecipeItem item) => item.quantityPerProduct.milliUnits > 0)
         .toList();
+
+    if (filteredRecipe.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter at least one ingredient quantity.'),
+        ),
+      );
+      return;
+    }
 
     final Product? existing = productId != null
         ? store.productById(productId!)
@@ -232,7 +246,7 @@ class ProductEditorPageState extends State<ProductEditorPage> {
     final Product value = Product(
       id: existing?.id,
       name: trimmedName,
-      sellingPriceCents: (parsedPrice * 100).round(),
+      sellingPriceCents: sellingPriceCents,
       recipe: filteredRecipe,
       isActive: existing?.isActive ?? true,
       version: existing?.version ?? 1,
