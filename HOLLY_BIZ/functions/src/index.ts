@@ -20,8 +20,9 @@ export const analyzeBusiness = onRequest({
     response.set("Allow", "POST").status(405).json({error: "Use POST."});
     return;
   }
-  if (process.env.FUNCTIONS_EMULATOR !== "true") {
-    response.status(503).json({error: "Use the local backend until cloud deployment is configured."});
+  // Render sets RENDER=true when it starts the backend.
+  if (process.env.FUNCTIONS_EMULATOR !== "true" && process.env.RENDER !== "true") {
+    response.status(503).json({error: "The AI backend deployment is not configured."});
     return;
   }
   const token = request.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
@@ -44,7 +45,7 @@ export const analyzeBusiness = onRequest({
   }
   const key = apiKey.value()?.trim();
   if (!key || key === "PASTE_YOUR_NEW_KEY_HERE") {
-    response.status(503).json({error: "Add GEMINI_API_KEY to functions/.secret.local, then restart the backend."});
+    response.status(503).json({error: "Configure GEMINI_API_KEY for the backend, then restart it."});
     return;
   }
   const signal = AbortSignal.timeout(80000);
@@ -96,7 +97,7 @@ export const analyzeBusiness = onRequest({
       if (!upstream.ok) {
         const errors: Record<number, string> = {
           400: "Gemini rejected the request. Check the API key and model configuration.",
-          401: "Gemini did not accept the API key. Check functions/.secret.local.",
+          401: "Gemini did not accept the API key. Check the backend GEMINI_API_KEY setting.",
           403: "Gemini access was denied. Check the API key and project access.",
           404: "The configured Gemini model is unavailable for this project.",
           429: "Gemini quota is exhausted or busy. Check AI Studio usage and try later.",

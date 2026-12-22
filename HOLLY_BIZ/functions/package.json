@@ -7,10 +7,12 @@
   },
   "scripts": {
     "build": "tsc",
+    "start": "functions-framework --source=lib --target=analyzeBusiness",
     "serve": "npm run build && npx --yes --package=node@22.24.0 --call \"firebase emulators:start --only functions --project hollybiz-43e61 --config ../firebase.json\"",
     "test": "npm run build && node --test test/*.test.cjs"
   },
   "dependencies": {
+    "@google-cloud/functions-framework": "^5.0.5",
     "firebase-admin": "^14.6.0",
     "firebase-functions": "^7.4.0"
   },

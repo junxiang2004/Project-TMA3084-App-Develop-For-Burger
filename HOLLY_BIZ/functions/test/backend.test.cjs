@@ -13,6 +13,7 @@ const document = (id, values) => ({name: 'projects/test/databases/(default)/docu
 const summary = {salesRevenueCents: 100000, additionalIncomeCents: 5000, operatingExpenseCents: 20000, cogsCents: 30000, receiptCount: 50};
 beforeEach(() => {
   process.env.FUNCTIONS_EMULATOR = 'true';
+  delete process.env.RENDER;
   process.env.GEMINI_API_KEY = 'unit-test-placeholder';
   calls = [];
   handleFetch = async () => model([{text: 'Hello. Ask about your business.'}]);
@@ -25,7 +26,10 @@ beforeEach(() => {
     return handleFetch(String(url), options);
   });
 });
-afterEach(() => mock.restoreAll());
+afterEach(() => {
+  delete process.env.RENDER;
+  mock.restoreAll();
+});
 async function request({method = 'POST', token = 'unit-test-token', body = {message: 'How is the business doing?'}} = {}) {
   const req = {method, headers: {origin: 'http://localhost:8080'}, body,
     get: name => name === 'authorization' && token ? `Bearer ${token}` : undefined};
@@ -181,6 +185,20 @@ test('bounds repeated tool requests instead of making unlimited queries', async 
     model([{functionCall:{name:'list_events',args:{}}},{functionCall:{name:'list_events',args:{}}},{functionCall:{name:'list_events',args:{}}}]);
   assert.equal((await request()).code,429);
   assert.equal(calls.filter(call=>call.url.includes('firestore.googleapis.com')).length,6);
+});
+
+test('Render runs without the emulator and still requires login and an API key', async () => {
+  delete process.env.FUNCTIONS_EMULATOR;
+  process.env.RENDER = 'true';
+  assert.equal((await request({token:''})).code,401);
+  assert.equal((await request({token:'bad'})).code,401);
+  process.env.GEMINI_API_KEY = '';
+  assert.equal((await request()).code,503);
+  assert.equal(calls.length,0);
+  process.env.GEMINI_API_KEY = 'unit-test-placeholder';
+  const res = await request();
+  assert.equal(res.code,200);
+  assert.equal(res.body.summary,'Hello. Ask about your business.');
 });
 
 const {createFinanceReader} = require('../lib/finance_data.js');
