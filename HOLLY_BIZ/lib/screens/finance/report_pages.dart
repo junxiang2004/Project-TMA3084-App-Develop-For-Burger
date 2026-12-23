@@ -45,15 +45,27 @@ class _FinancialRecordsPageState extends State<FinancialRecordsPage> {
     }
   }
 
-  String _percentageCalculate(int base, int compare) {
-    final percentage = ((base - compare) / compare) * 100;
+  double _percentageCalculate(int base, int compare) {
+    if (compare == 0) {
+      return 0;
+    }
+    return ((base - compare) / compare) * 100;
+  }
+
+  String _formatPercentage(double percentage) {
     if (percentage < 0) {
-      return "- ${percentage.toStringAsFixed(2)} %";
+      return "- ${percentage.abs().toStringAsFixed(2)} %";
     }
     if (percentage > 0) {
-      return "+ ${percentage.toStringAsFixed(2)} %";
+      return "+ ${percentage.abs().toStringAsFixed(2)} %";
     }
     return "0.00 %";
+  }
+
+  Color _percentageColor(double percentage, BuildContext context) {
+    if (percentage > 0) return Colors.green;
+    if (percentage < 0) return Colors.red;
+    return Theme.of(context).colorScheme.onSurfaceVariant;
   }
 
   ({
@@ -195,6 +207,14 @@ class _FinancialRecordsPageState extends State<FinancialRecordsPage> {
                           final metricsB = _calculateMetrics(
                             summarySnapshotB.data,
                           );
+                          final incomePercentage = _percentageCalculate(
+                            metricsA.incomeCents,
+                            metricsB.incomeCents,
+                          );
+                          final profitPercentage = _percentageCalculate(
+                            metricsA.profitCents,
+                            metricsB.profitCents,
+                          );
 
                           return Column(
                             children: [
@@ -263,9 +283,13 @@ class _FinancialRecordsPageState extends State<FinancialRecordsPage> {
                                 children: [
                                   Text("Income Change"),
                                   Text(
-                                    _percentageCalculate(
-                                      metricsA.incomeCents,
-                                      metricsB.incomeCents,
+                                    _formatPercentage(incomePercentage),
+                                    style: TextStyle(
+                                      color: _percentageColor(
+                                        incomePercentage,
+                                        context,
+                                      ),
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ],
@@ -277,9 +301,13 @@ class _FinancialRecordsPageState extends State<FinancialRecordsPage> {
                                 children: [
                                   Text("Profit Change"),
                                   Text(
-                                    _percentageCalculate(
-                                      metricsA.profitCents,
-                                      metricsB.profitCents,
+                                    _formatPercentage(profitPercentage),
+                                    style: TextStyle(
+                                      color: _percentageColor(
+                                        profitPercentage,
+                                        context,
+                                      ),
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ],
