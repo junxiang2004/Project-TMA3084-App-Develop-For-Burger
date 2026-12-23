@@ -2,13 +2,17 @@ import 'package:flutter/foundation.dart';
 
 import '../core/app_error.dart';
 import '../models/inventory_models.dart';
+import '../models/product_models.dart';
 import '../repositories/inventory_repository.dart';
+import '../repositories/product_repository.dart';
 import '../services/storage_service.dart';
 
 class AppStore extends ChangeNotifier {
   final StorageService _storage;
+  final ProductRepository _productRepo;
   final InventoryRepository _inventoryRepo;
 
+  List<Product> products = <Product>[];
   List<Ingredient> ingredients = <Ingredient>[];
   List<StockBatch> stockBatches = <StockBatch>[];
   String? selectedEventId = 'evt_01';
@@ -16,18 +20,23 @@ class AppStore extends ChangeNotifier {
   bool isSaving = false;
   AppError? error;
 
-  AppStore({InventoryRepository? inventoryRepository})
-    : this._withStorage(
-        StorageService(),
-        inventoryRepository: inventoryRepository,
-      );
+  AppStore({
+    ProductRepository? productRepository,
+    InventoryRepository? inventoryRepository,
+  }) : this._withStorage(
+    StorageService(),
+    productRepository: productRepository,
+    inventoryRepository: inventoryRepository,
+  );
 
   AppStore._withStorage(
-    StorageService defaultStorage, {
-    InventoryRepository? inventoryRepository,
-  }) : _storage = defaultStorage,
-       _inventoryRepo =
-           inventoryRepository ?? InventoryRepository(defaultStorage) {
+      StorageService defaultStorage, {
+        ProductRepository? productRepository,
+        InventoryRepository? inventoryRepository,
+      })  : _storage = defaultStorage,
+        _productRepo = productRepository ?? ProductRepository(defaultStorage),
+        _inventoryRepo =
+            inventoryRepository ?? InventoryRepository(defaultStorage) {
     _syncFromRepositories();
     if (_storage.isCloudEnabled) {
       _initCloudData();
@@ -35,6 +44,7 @@ class AppStore extends ChangeNotifier {
   }
 
   void _syncFromRepositories() {
+    products = _productRepo.fetchProducts();
     ingredients = _inventoryRepo.fetchIngredients();
     stockBatches = _inventoryRepo.fetchStockBatches();
   }
@@ -52,6 +62,13 @@ class AppStore extends ChangeNotifier {
       isLoading = false;
       notifyListeners();
     }
+  }
+
+  Product? productById(String id) {
+    for (final Product p in products) {
+      if (p.id == id) return p;
+    }
+    return null;
   }
 
   Ingredient? ingredientById(String id) {
@@ -79,8 +96,8 @@ class AppStore extends ChangeNotifier {
     final DateTime expiringCutoff = now.add(const Duration(days: 3));
 
     return ingredients.where((Ingredient ing) => ing.id != null).map((
-      Ingredient ing,
-    ) {
+        Ingredient ing,
+        ) {
       final String id = ing.id!;
       final List<StockBatch> batches = batchesFor(id);
 
@@ -103,8 +120,7 @@ class AppStore extends ChangeNotifier {
         }
       }
 
-      final bool isLow =
-          ing.lowStockThreshold != null &&
+      final bool isLow = ing.lowStockThreshold != null &&
           usableMilli > 0 &&
           usableMilli <= ing.lowStockThreshold!.milliUnits;
 
@@ -195,6 +211,122 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
     try {
       await _storage.deleteIngredient(targetIngredientId);
+      _syncFromRepositories();
+    } on AppError catch (e) {
+      error = e;
+      rethrow;
+    } finally {
+      isSaving = false;
+      notifyListeners();
+    }
+  }
+
+  ProductCostResult costFor(String productId) {
+    final Product? product = productById(productId);
+    if (product == null) {
+      return ProductCostResult(
+        productId: productId,
+        costCents: null,
+        unitProfitCents: null,
+        marginPercent: null,
+        missingIngredientIds: const <String>[],
+      );
+    }
+
+    final DateTime now = DateTime.now();
+    int totalCost = 0;
+    final List<String> missing = <String>[];
+
+    for (final RecipeItem item in product.recipe) {
+      final List<StockBatch> batches = batchesFor(item.ingredientId);
+      final List<StockBatch> usable = batches
+          .where(
+            (StockBatch b) =>
+        b.remainingQuantity.milliUnits > 0 &&
+            !b.expiryDate.isBefore(now),
+      )
+          .toList();
+      final List<StockBatch> positive = batches
+          .where((StockBatch b) => b.remainingQuantity.milliUnits > 0)
+          .toList();
+      final List<StockBatch> pool = usable.isNotEmpty
+          ? usable
+          : (positive.isNotEmpty ? positive : batches);
+
+      int? lineCents;
+      for (final StockBatch batch in pool) {
+        if (batch.remainingQuantity.milliUnits > 0 &&
+            batch.remainingCostCents != null) {
+          lineCents = ((item.quantityPerProduct.milliUnits *
+              batch.remainingCostCents!) /
+              batch.remainingQuantity.milliUnits)
+              .round();
+          break;
+        }
+        if (batch.receivedQuantity.milliUnits > 0 &&
+            batch.purchaseCostCents != null) {
+          lineCents = ((item.quantityPerProduct.milliUnits *
+              batch.purchaseCostCents!) /
+              batch.receivedQuantity.milliUnits)
+              .round();
+          break;
+        }
+      }
+
+      if (lineCents == null) {
+        missing.add(item.ingredientId);
+      } else {
+        totalCost += lineCents;
+      }
+    }
+
+    if (missing.isNotEmpty) {
+      return ProductCostResult(
+        productId: productId,
+        costCents: null,
+        unitProfitCents: null,
+        marginPercent: null,
+        missingIngredientIds: missing,
+      );
+    }
+
+    final int unitProfit = product.sellingPriceCents - totalCost;
+    final double margin = product.sellingPriceCents > 0
+        ? (unitProfit / product.sellingPriceCents) * 100.0
+        : 0.0;
+
+    return ProductCostResult(
+      productId: productId,
+      costCents: totalCost,
+      unitProfitCents: unitProfit,
+      marginPercent: margin,
+      missingIngredientIds: const <String>[],
+    );
+  }
+
+  Future<Product> saveProduct(Product value) async {
+    isSaving = true;
+    error = null;
+    notifyListeners();
+    try {
+      final Product saved = await _productRepo.saveProduct(value);
+      _syncFromRepositories();
+      return saved;
+    } on AppError catch (e) {
+      error = e;
+      rethrow;
+    } finally {
+      isSaving = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> deleteProduct(String id) async {
+    isSaving = true;
+    error = null;
+    notifyListeners();
+    try {
+      await _productRepo.deleteProduct(id);
       _syncFromRepositories();
     } on AppError catch (e) {
       error = e;
