@@ -63,7 +63,7 @@ jobs:
         run: lcov --summary coverage/lcov.info
 
       - name: Filter coverage report on business logic
-        run: lcov --extract coverage/lcov.info '*/lib/models/*' '*/lib/services/*' '*/lib/repositories/*' '*/lib/providers/*' -o coverage/filtered_lcov.info
+        run: lcov --extract coverage/lcov.info '*lib/models/*' '*lib/services/*' '*lib/repositories/*' '*lib/providers/*' -o coverage/filtered_lcov.info
 
       - name: Generate filtered coverage report
         run: lcov --summary coverage/filtered_lcov.info      
