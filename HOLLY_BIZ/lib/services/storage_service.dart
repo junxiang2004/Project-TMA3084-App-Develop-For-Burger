@@ -15,7 +15,7 @@ class StorageService {
   int _nextBatchNumber = 108;
 
   StorageService({FirebaseFirestore? firestore})
-      : _firestoreOverride = firestore {
+    : _firestoreOverride = firestore {
     if (!isCloudEnabled) {
       _seedLocalInventory();
       _seedLocalProducts();
@@ -637,9 +637,9 @@ class StorageService {
   }
 
   Future<StockBatch> insertStockBatch(
-      StockBatch value,
-      String requestId,
-      ) async {
+    StockBatch value,
+    String requestId,
+  ) async {
     if (_receivedRequestCache.containsKey(requestId)) {
       return _receivedRequestCache[requestId]!;
     }
@@ -712,7 +712,7 @@ class StorageService {
     }
 
     final int idx = _stockBatches.indexWhere(
-          (StockBatch b) => b.id == targetId,
+      (StockBatch b) => b.id == targetId,
     );
     if (idx >= 0) {
       _stockBatches[idx] = saved;
@@ -751,8 +751,8 @@ class StorageService {
     final String savedId = (value.id != null && value.id!.trim().isNotEmpty)
         ? value.id!.trim()
         : (isCloudEnabled
-        ? _db.collection('products').doc().id
-        : 'prod_${DateTime.now().millisecondsSinceEpoch}');
+              ? _db.collection('products').doc().id
+              : 'prod_${DateTime.now().millisecondsSinceEpoch}');
 
     final Product saved = Product(
       id: savedId,

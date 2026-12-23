@@ -24,19 +24,19 @@ class AppStore extends ChangeNotifier {
     ProductRepository? productRepository,
     InventoryRepository? inventoryRepository,
   }) : this._withStorage(
-    StorageService(),
-    productRepository: productRepository,
-    inventoryRepository: inventoryRepository,
-  );
+         StorageService(),
+         productRepository: productRepository,
+         inventoryRepository: inventoryRepository,
+       );
 
   AppStore._withStorage(
-      StorageService defaultStorage, {
-        ProductRepository? productRepository,
-        InventoryRepository? inventoryRepository,
-      })  : _storage = defaultStorage,
-        _productRepo = productRepository ?? ProductRepository(defaultStorage),
-        _inventoryRepo =
-            inventoryRepository ?? InventoryRepository(defaultStorage) {
+    StorageService defaultStorage, {
+    ProductRepository? productRepository,
+    InventoryRepository? inventoryRepository,
+  }) : _storage = defaultStorage,
+       _productRepo = productRepository ?? ProductRepository(defaultStorage),
+       _inventoryRepo =
+           inventoryRepository ?? InventoryRepository(defaultStorage) {
     _syncFromRepositories();
     if (_storage.isCloudEnabled) {
       _initCloudData();
@@ -96,8 +96,8 @@ class AppStore extends ChangeNotifier {
     final DateTime expiringCutoff = now.add(const Duration(days: 3));
 
     return ingredients.where((Ingredient ing) => ing.id != null).map((
-        Ingredient ing,
-        ) {
+      Ingredient ing,
+    ) {
       final String id = ing.id!;
       final List<StockBatch> batches = batchesFor(id);
 
@@ -120,7 +120,8 @@ class AppStore extends ChangeNotifier {
         }
       }
 
-      final bool isLow = ing.lowStockThreshold != null &&
+      final bool isLow =
+          ing.lowStockThreshold != null &&
           usableMilli > 0 &&
           usableMilli <= ing.lowStockThreshold!.milliUnits;
 
@@ -242,9 +243,9 @@ class AppStore extends ChangeNotifier {
       final List<StockBatch> usable = batches
           .where(
             (StockBatch b) =>
-        b.remainingQuantity.milliUnits > 0 &&
-            !b.expiryDate.isBefore(now),
-      )
+                b.remainingQuantity.milliUnits > 0 &&
+                !b.expiryDate.isBefore(now),
+          )
           .toList();
       final List<StockBatch> positive = batches
           .where((StockBatch b) => b.remainingQuantity.milliUnits > 0)
@@ -257,18 +258,19 @@ class AppStore extends ChangeNotifier {
       for (final StockBatch batch in pool) {
         if (batch.remainingQuantity.milliUnits > 0 &&
             batch.remainingCostCents != null) {
-          lineCents = ((item.quantityPerProduct.milliUnits *
-              batch.remainingCostCents!) /
-              batch.remainingQuantity.milliUnits)
-              .round();
+          lineCents =
+              ((item.quantityPerProduct.milliUnits *
+                          batch.remainingCostCents!) /
+                      batch.remainingQuantity.milliUnits)
+                  .round();
           break;
         }
         if (batch.receivedQuantity.milliUnits > 0 &&
             batch.purchaseCostCents != null) {
-          lineCents = ((item.quantityPerProduct.milliUnits *
-              batch.purchaseCostCents!) /
-              batch.receivedQuantity.milliUnits)
-              .round();
+          lineCents =
+              ((item.quantityPerProduct.milliUnits * batch.purchaseCostCents!) /
+                      batch.receivedQuantity.milliUnits)
+                  .round();
           break;
         }
       }
