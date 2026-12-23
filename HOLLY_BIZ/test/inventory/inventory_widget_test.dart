@@ -19,7 +19,8 @@ class FakeEditorStorageService implements StorageService {
   bool get isCloudEnabled => false;
 
   @override
-  List<Ingredient> get ingredients => List<Ingredient>.unmodifiable(_ingredients);
+  List<Ingredient> get ingredients =>
+      List<Ingredient>.unmodifiable(_ingredients);
 
   @override
   List<StockBatch> get stockBatches =>
@@ -33,14 +34,15 @@ class FakeEditorStorageService implements StorageService {
     final Ingredient saved = value.id != null
         ? value
         : Ingredient(
-      id: 'ing_${_ingredients.length + 1}',
-      name: value.name,
-      unit: value.unit,
-      lowStockThreshold: value.lowStockThreshold,
-      isActive: value.isActive,
+            id: 'ing_${_ingredients.length + 1}',
+            name: value.name,
+            unit: value.unit,
+            lowStockThreshold: value.lowStockThreshold,
+            isActive: value.isActive,
+          );
+    final int index = _ingredients.indexWhere(
+      (Ingredient e) => e.id == saved.id,
     );
-    final int index =
-    _ingredients.indexWhere((Ingredient e) => e.id == saved.id);
     if (index >= 0) {
       _ingredients[index] = saved;
     } else {
@@ -51,9 +53,9 @@ class FakeEditorStorageService implements StorageService {
 
   @override
   Future<StockBatch> insertStockBatch(
-      StockBatch value,
-      String requestId,
-      ) async {
+    StockBatch value,
+    String requestId,
+  ) async {
     if (_batchesByRequestId.containsKey(requestId)) {
       return _batchesByRequestId[requestId]!;
     }
@@ -75,8 +77,9 @@ class FakeEditorStorageService implements StorageService {
 
   @override
   Future<StockBatch> updateStockBatch(StockBatch value) async {
-    final int index =
-    _stockBatches.indexWhere((StockBatch e) => e.id == value.id);
+    final int index = _stockBatches.indexWhere(
+      (StockBatch e) => e.id == value.id,
+    );
     if (index >= 0) {
       _stockBatches[index] = value;
     }
@@ -89,7 +92,7 @@ class FakeEditorStorageService implements StorageService {
 
 class TestableAppStore extends AppStore {
   TestableAppStore(FakeEditorStorageService storage)
-      : super(inventoryRepository: InventoryRepository(storage));
+    : super(inventoryRepository: InventoryRepository(storage));
 }
 
 Widget wrapWithStore(AppStore store, Widget child) {
@@ -110,9 +113,11 @@ void main() {
 
   group('IngredientEditorPage (TC-01 ~ TC-03 UI behavior)', () {
     testWidgets('TC-01: valid ingredient saves to store', (
-        WidgetTester tester,
-        ) async {
-      await tester.pumpWidget(wrapWithStore(store, const IngredientEditorPage()));
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        wrapWithStore(store, const IngredientEditorPage()),
+      );
 
       await tester.enterText(find.byType(TextField).at(0), 'test');
       await tester.enterText(find.byType(TextField).at(1), '10');
@@ -125,9 +130,11 @@ void main() {
     });
 
     testWidgets('TC-02: blank threshold saves null (no 0 fallback in page)', (
-        WidgetTester tester,
-        ) async {
-      await tester.pumpWidget(wrapWithStore(store, const IngredientEditorPage()));
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        wrapWithStore(store, const IngredientEditorPage()),
+      );
 
       await tester.enterText(find.byType(TextField).at(0), 'test');
       await tester.tap(find.text('Save ingredient'));
@@ -138,15 +145,18 @@ void main() {
     });
 
     testWidgets('TC-03: formatter blocks minus sign on threshold input', (
-        WidgetTester tester,
-        ) async {
-      await tester.pumpWidget(wrapWithStore(store, const IngredientEditorPage()));
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        wrapWithStore(store, const IngredientEditorPage()),
+      );
 
       await tester.enterText(find.byType(TextField).at(1), '-1');
       await tester.pump();
 
-      final TextField thresholdField =
-      tester.widget<TextField>(find.byType(TextField).at(1));
+      final TextField thresholdField = tester.widget<TextField>(
+        find.byType(TextField).at(1),
+      );
       expect(thresholdField.controller?.text, isEmpty);
     });
   });
@@ -164,8 +174,8 @@ void main() {
     });
 
     testWidgets('TC-21: valid receive stock saves batch', (
-        WidgetTester tester,
-        ) async {
+      WidgetTester tester,
+    ) async {
       await tester.pumpWidget(
         wrapWithStore(
           store,
@@ -184,8 +194,8 @@ void main() {
     });
 
     testWidgets('TC-22: blank cost prompts user to enter at least 0', (
-        WidgetTester tester,
-        ) async {
+      WidgetTester tester,
+    ) async {
       await tester.pumpWidget(
         wrapWithStore(
           store,
@@ -202,8 +212,8 @@ void main() {
     });
 
     testWidgets('TC-23: formatter blocks minus sign on cost input', (
-        WidgetTester tester,
-        ) async {
+      WidgetTester tester,
+    ) async {
       await tester.pumpWidget(
         wrapWithStore(
           store,
@@ -214,16 +224,17 @@ void main() {
       await tester.enterText(find.byType(TextField).at(1), '-1');
       await tester.pump();
 
-      final TextField costField =
-      tester.widget<TextField>(find.byType(TextField).at(1));
+      final TextField costField = tester.widget<TextField>(
+        find.byType(TextField).at(1),
+      );
       expect(costField.controller?.text, isEmpty);
     });
   });
 
   group('Stock Page Widget (TC-30)', () {
     testWidgets('TC-30: renders sample ingredient and batch', (
-        WidgetTester tester,
-        ) async {
+      WidgetTester tester,
+    ) async {
       final DateTime now = DateTime.now();
       await store.saveIngredient(
         const Ingredient(

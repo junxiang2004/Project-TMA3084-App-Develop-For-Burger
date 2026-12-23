@@ -19,7 +19,8 @@ class FakeIntegrationStorageService implements StorageService {
   bool get isCloudEnabled => false;
 
   @override
-  List<Ingredient> get ingredients => List<Ingredient>.unmodifiable(_ingredients);
+  List<Ingredient> get ingredients =>
+      List<Ingredient>.unmodifiable(_ingredients);
 
   @override
   List<StockBatch> get stockBatches =>
@@ -33,14 +34,13 @@ class FakeIntegrationStorageService implements StorageService {
     final Ingredient saved = value.id != null
         ? value
         : Ingredient(
-      id: 'ing_${_ingredients.length + 1}',
-      name: value.name,
-      unit: value.unit,
-      lowStockThreshold: value.lowStockThreshold,
-      isActive: value.isActive,
-    );
-    final int idx =
-    _ingredients.indexWhere((Ingredient e) => e.id == saved.id);
+            id: 'ing_${_ingredients.length + 1}',
+            name: value.name,
+            unit: value.unit,
+            lowStockThreshold: value.lowStockThreshold,
+            isActive: value.isActive,
+          );
+    final int idx = _ingredients.indexWhere((Ingredient e) => e.id == saved.id);
     if (idx >= 0) {
       _ingredients[idx] = saved;
     } else {
@@ -51,9 +51,9 @@ class FakeIntegrationStorageService implements StorageService {
 
   @override
   Future<StockBatch> insertStockBatch(
-      StockBatch value,
-      String requestId,
-      ) async {
+    StockBatch value,
+    String requestId,
+  ) async {
     if (_batchesByRequestId.containsKey(requestId)) {
       return _batchesByRequestId[requestId]!;
     }
@@ -75,8 +75,9 @@ class FakeIntegrationStorageService implements StorageService {
 
   @override
   Future<StockBatch> updateStockBatch(StockBatch value) async {
-    final int idx =
-    _stockBatches.indexWhere((StockBatch e) => e.id == value.id);
+    final int idx = _stockBatches.indexWhere(
+      (StockBatch e) => e.id == value.id,
+    );
     if (idx >= 0) {
       _stockBatches[idx] = value;
     }
@@ -89,7 +90,7 @@ class FakeIntegrationStorageService implements StorageService {
 
 class TestableAppStore extends AppStore {
   TestableAppStore(FakeIntegrationStorageService storage)
-      : super(inventoryRepository: InventoryRepository(storage));
+    : super(inventoryRepository: InventoryRepository(storage));
 }
 
 void main() {
@@ -113,116 +114,113 @@ void main() {
     );
   }
 
-  testWidgets('TC-32: add ingredient from stock page and retrieve updated list', (
-      WidgetTester tester,
-      ) async {
-    await tester.pumpWidget(buildApp(const InventoryPage()));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'TC-32: add ingredient from stock page and retrieve updated list',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(buildApp(const InventoryPage()));
+      await tester.pumpAndSettle();
 
+      await tester.tap(find.text('+ Add ingredient'));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('+ Add ingredient'));
-    await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), 'Mozzarella');
+      await tester.enterText(find.byType(TextField).at(1), '50');
+      await tester.tap(find.text('Save ingredient'));
+      await tester.pumpAndSettle();
 
+      expect(find.text('Mozzarella'), findsOneWidget);
+      expect(
+        store.ingredients.any((Ingredient item) => item.name == 'Mozzarella'),
+        isTrue,
+      );
+    },
+  );
 
-    await tester.enterText(find.byType(TextField).at(0), 'Mozzarella');
-    await tester.enterText(find.byType(TextField).at(1), '50');
-    await tester.tap(find.text('Save ingredient'));
-    await tester.pumpAndSettle();
-
-
-    expect(find.text('Mozzarella'), findsOneWidget);
-    expect(
-      store.ingredients.any((Ingredient item) => item.name == 'Mozzarella'),
-      isTrue,
-    );
-  });
-
-  testWidgets('TC-52: edit ingredient and verify list update without duplicates', (
-      WidgetTester tester,
-      ) async {
-    const Ingredient existing = Ingredient(
-      id: 'ing_edit_1',
-      name: 'Mozzarella',
-      unit: MeasurementUnit.g,
-      lowStockThreshold: Quantity(
-        milliUnits: 20000,
+  testWidgets(
+    'TC-52: edit ingredient and verify list update without duplicates',
+    (WidgetTester tester) async {
+      const Ingredient existing = Ingredient(
+        id: 'ing_edit_1',
+        name: 'Mozzarella',
         unit: MeasurementUnit.g,
-      ),
-      isActive: true,
-    );
-    await store.saveIngredient(existing);
+        lowStockThreshold: Quantity(milliUnits: 20000, unit: MeasurementUnit.g),
+        isActive: true,
+      );
+      await store.saveIngredient(existing);
 
-    await tester.pumpWidget(buildApp(const InventoryPage()));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(buildApp(const InventoryPage()));
+      await tester.pumpAndSettle();
 
-    const Ingredient updated = Ingredient(
-      id: 'ing_edit_1',
-      name: 'Mozzarella',
-      unit: MeasurementUnit.pcs,
-      lowStockThreshold: Quantity(
-        milliUnits: 5000,
+      const Ingredient updated = Ingredient(
+        id: 'ing_edit_1',
+        name: 'Mozzarella',
         unit: MeasurementUnit.pcs,
-      ),
-      isActive: true,
-    );
-    await store.saveIngredient(updated);
-    await tester.pumpAndSettle();
-
-    final List<Ingredient> matches = store.ingredients
-        .where((Ingredient item) => item.id == 'ing_edit_1')
-        .toList();
-    expect(matches.length, 1);
-    expect(matches.single.unit, MeasurementUnit.pcs);
-    expect(matches.single.lowStockThreshold?.milliUnits, 5000);
-    expect(find.text('Mozzarella'), findsOneWidget);
-  });
-
-  testWidgets('TC-53: open IngredientBatchesPage and verify persisted batches', (
-      WidgetTester tester,
-      ) async {
-    const Ingredient ing = Ingredient(
-      id: 'ing_batch_1',
-      name: 'Beef Patty',
-      unit: MeasurementUnit.pcs,
-      lowStockThreshold: Quantity(
-        milliUnits: 10000,
-        unit: MeasurementUnit.pcs,
-      ),
-      isActive: true,
-    );
-    await store.saveIngredient(ing);
-
-    final DateTime receivedAt = DateTime(2026, 12, 18);
-    final DateTime expiryDate = DateTime(2026, 12, 30);
-    await store.receiveStock(
-      StockBatch(
-        id: 'batch_1',
-        ingredientId: 'ing_batch_1',
-        receivedQuantity: const Quantity(
-          milliUnits: 40000,
+        lowStockThreshold: Quantity(
+          milliUnits: 5000,
           unit: MeasurementUnit.pcs,
         ),
-        remainingQuantity: const Quantity(
-          milliUnits: 35000,
+        isActive: true,
+      );
+      await store.saveIngredient(updated);
+      await tester.pumpAndSettle();
+
+      final List<Ingredient> matches = store.ingredients
+          .where((Ingredient item) => item.id == 'ing_edit_1')
+          .toList();
+      expect(matches.length, 1);
+      expect(matches.single.unit, MeasurementUnit.pcs);
+      expect(matches.single.lowStockThreshold?.milliUnits, 5000);
+      expect(find.text('Mozzarella'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'TC-53: open IngredientBatchesPage and verify persisted batches',
+    (WidgetTester tester) async {
+      const Ingredient ing = Ingredient(
+        id: 'ing_batch_1',
+        name: 'Beef Patty',
+        unit: MeasurementUnit.pcs,
+        lowStockThreshold: Quantity(
+          milliUnits: 10000,
           unit: MeasurementUnit.pcs,
         ),
-        purchaseCostCents: 8000,
-        remainingCostCents: 7000,
-        receivedAt: receivedAt,
-        expiryDate: expiryDate,
-        version: 1,
-      ),
-      'req-tc53',
-    );
+        isActive: true,
+      );
+      await store.saveIngredient(ing);
 
-    await tester.pumpWidget(
-      buildApp(const IngredientBatchesPage('ing_batch_1')),
-    );
-    await tester.pumpAndSettle();
+      final DateTime receivedAt = DateTime(2026, 12, 18);
+      final DateTime expiryDate = DateTime(2026, 12, 30);
+      await store.receiveStock(
+        StockBatch(
+          id: 'batch_1',
+          ingredientId: 'ing_batch_1',
+          receivedQuantity: const Quantity(
+            milliUnits: 40000,
+            unit: MeasurementUnit.pcs,
+          ),
+          remainingQuantity: const Quantity(
+            milliUnits: 35000,
+            unit: MeasurementUnit.pcs,
+          ),
+          purchaseCostCents: 8000,
+          remainingCostCents: 7000,
+          receivedAt: receivedAt,
+          expiryDate: expiryDate,
+          version: 1,
+        ),
+        'req-tc53',
+      );
 
-    expect(find.text('Beef Patty'), findsWidgets);
-    expect(store.stockBatches.length, 1);
-    expect(store.stockBatches.first.remainingQuantity.milliUnits, 35000);
-    expect(store.stockBatches.first.remainingCostCents, 7000);
-  });
+      await tester.pumpWidget(
+        buildApp(const IngredientBatchesPage('ing_batch_1')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Beef Patty'), findsWidgets);
+      expect(store.stockBatches.length, 1);
+      expect(store.stockBatches.first.remainingQuantity.milliUnits, 35000);
+      expect(store.stockBatches.first.remainingCostCents, 7000);
+    },
+  );
 }

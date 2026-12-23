@@ -13,7 +13,8 @@ class FakeStorageService implements StorageService {
   bool get isCloudEnabled => false;
 
   @override
-  List<Ingredient> get ingredients => List<Ingredient>.unmodifiable(_ingredients);
+  List<Ingredient> get ingredients =>
+      List<Ingredient>.unmodifiable(_ingredients);
 
   @override
   List<StockBatch> get stockBatches =>
@@ -27,14 +28,15 @@ class FakeStorageService implements StorageService {
     final Ingredient saved = value.id != null
         ? value
         : Ingredient(
-      id: 'ing_${_ingredients.length + 1}',
-      name: value.name,
-      unit: value.unit,
-      lowStockThreshold: value.lowStockThreshold,
-      isActive: value.isActive,
+            id: 'ing_${_ingredients.length + 1}',
+            name: value.name,
+            unit: value.unit,
+            lowStockThreshold: value.lowStockThreshold,
+            isActive: value.isActive,
+          );
+    final int index = _ingredients.indexWhere(
+      (Ingredient e) => e.id == saved.id,
     );
-    final int index =
-    _ingredients.indexWhere((Ingredient e) => e.id == saved.id);
     if (index >= 0) {
       _ingredients[index] = saved;
     } else {
@@ -45,9 +47,9 @@ class FakeStorageService implements StorageService {
 
   @override
   Future<StockBatch> insertStockBatch(
-      StockBatch value,
-      String requestId,
-      ) async {
+    StockBatch value,
+    String requestId,
+  ) async {
     if (_batchesByRequestId.containsKey(requestId)) {
       return _batchesByRequestId[requestId]!;
     }
@@ -69,8 +71,9 @@ class FakeStorageService implements StorageService {
 
   @override
   Future<StockBatch> updateStockBatch(StockBatch value) async {
-    final int index =
-    _stockBatches.indexWhere((StockBatch e) => e.id == value.id);
+    final int index = _stockBatches.indexWhere(
+      (StockBatch e) => e.id == value.id,
+    );
     if (index >= 0) {
       _stockBatches[index] = value;
     }
@@ -96,10 +99,7 @@ void main() {
         id: 'ing-1',
         name: 'test',
         unit: MeasurementUnit.g,
-        lowStockThreshold: Quantity(
-          milliUnits: 0,
-          unit: MeasurementUnit.g,
-        ),
+        lowStockThreshold: Quantity(milliUnits: 0, unit: MeasurementUnit.g),
         isActive: true,
       );
 
@@ -136,10 +136,7 @@ void main() {
 
       await repo.saveIngredient(item);
 
-      expect(
-        repo.fetchIngredients().single.lowStockThreshold?.milliUnits,
-        0,
-      );
+      expect(repo.fetchIngredients().single.lowStockThreshold?.milliUnits, 0);
     });
   });
 
@@ -194,7 +191,7 @@ void main() {
       final StockBatch batch = buildBatch(costCents: -1);
 
       await expectLater(
-            () => repo.receiveStock(batch, 'req-23'),
+        () => repo.receiveStock(batch, 'req-23'),
         throwsA(isA<ArgumentError>()),
       );
       expect(repo.fetchStockBatches(), isEmpty);
@@ -207,10 +204,7 @@ void main() {
         id: 'ing-54',
         name: 'Mozzarella',
         unit: MeasurementUnit.g,
-        lowStockThreshold: Quantity(
-          milliUnits: 20000,
-          unit: MeasurementUnit.g,
-        ),
+        lowStockThreshold: Quantity(milliUnits: 20000, unit: MeasurementUnit.g),
         isActive: true,
       );
       await repo.saveIngredient(item);
@@ -262,11 +256,11 @@ void main() {
 
       final int totalRemainingMilliUnits = batches.fold<int>(
         0,
-            (int sum, StockBatch b) => sum + b.remainingQuantity.milliUnits,
+        (int sum, StockBatch b) => sum + b.remainingQuantity.milliUnits,
       );
       final int totalRemainingCostCents = batches.fold<int>(
         0,
-            (int sum, StockBatch b) => sum + (b.remainingCostCents ?? 0),
+        (int sum, StockBatch b) => sum + (b.remainingCostCents ?? 0),
       );
 
       expect(batches.length, 2);
