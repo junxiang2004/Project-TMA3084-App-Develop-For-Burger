@@ -240,20 +240,15 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
       );
       return;
     }
-
     final String rawCost = _costController.text.trim();
-    int? costCents;
-    if (rawCost.isNotEmpty) {
-      final double? parsedCost = double.tryParse(rawCost);
-      if (parsedCost == null || parsedCost < 0) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please enter a valid batch cost.')),
-        );
-        return;
-      }
-      costCents = (parsedCost * 100).round();
+    final double? parsedCost = rawCost.isEmpty ? null : double.tryParse(rawCost);
+    if (parsedCost == null || parsedCost < 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter at least 0 for the batch cost.')),
+      );
+      return;
     }
-
+    final int costCents = (parsedCost * 100).round();
     final Quantity quantity = Quantity(
       milliUnits: qtyMilli,
       unit: ingredient.unit,
