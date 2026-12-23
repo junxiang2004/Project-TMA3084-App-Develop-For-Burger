@@ -8,7 +8,7 @@ import '../../models/inventory_models.dart';
 import '../../providers/app_store.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/formatters.dart';
-import '../../shared/common_ui.dart';
+import '../../widgets/secondary_app_bar.dart';
 
 const Color _kPrimaryGreen = Color(0xFF23533A);
 const Color _kBackgroundWhite = Color(0xFFFFFFFF);
@@ -46,6 +46,8 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
   late DateTime _expiryDate;
   bool _initialized = false;
 
+  bool get _isUpdateMode => mode == StockEditorMode.update;
+
   @override
   void initState() {
     super.initState();
@@ -64,7 +66,7 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
 
     final AppStore store = context.read<AppStore>();
 
-    if (mode == StockEditorMode.update && batchId != null) {
+    if (_isUpdateMode && batchId != null) {
       final StockBatch? existingBatch = store.batchById(batchId!);
       if (existingBatch != null) {
         ingredientId ??= existingBatch.ingredientId;
@@ -97,48 +99,82 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
   }
 
   void _pickIngredient(AppStore store) {
-    if (mode == StockEditorMode.update) return;
+    if (_isUpdateMode) return;
+
     final List<Ingredient> active = store.ingredients
         .where((Ingredient i) => i.isActive)
         .toList();
     if (active.isEmpty) return;
 
-    showModalBottomSheet<Ingredient>(
+    showDialog<Ingredient>(
       context: context,
-      backgroundColor: _kBackgroundWhite,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (BuildContext sheetContext) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
-                child: Text(
-                  'Ingredient',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: _kTextPrimary,
+      builder: (BuildContext dialogContext) {
+        final Size screenSize = MediaQuery.sizeOf(dialogContext);
+        return Dialog(
+          backgroundColor: _kBackgroundWhite,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 32,
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 440,
+              maxHeight: screenSize.height * 0.65,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
+                  child: Text(
+                    'Ingredient',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: _kTextPrimary,
+                    ),
                   ),
                 ),
-              ),
-              ...active.map(
-                (Ingredient ing) => ListTile(
-                  title: Text(
-                    ing.name,
-                    style: const TextStyle(fontSize: 14, color: _kTextBody),
+                const Divider(height: 1, color: _kBorderGrey),
+                Flexible(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: active.length,
+                    itemBuilder: (BuildContext context, int index) {
+                      final Ingredient ing = active[index];
+                      return ListTile(
+                        title: Text(
+                          ing.name,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: _kTextBody,
+                          ),
+                        ),
+                        subtitle: Text(
+                          ing.unit.name,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: _kTextMuted,
+                          ),
+                        ),
+                        trailing: ing.id == ingredientId
+                            ? const Icon(
+                                Icons.check,
+                                color: _kPrimaryGreen,
+                                size: 18,
+                              )
+                            : null,
+                        onTap: () => Navigator.of(dialogContext).pop(ing),
+                      );
+                    },
                   ),
-                  trailing: ing.id == ingredientId
-                      ? const Icon(Icons.check, color: _kPrimaryGreen, size: 18)
-                      : null,
-                  onTap: () => Navigator.of(sheetContext).pop(ing),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -204,20 +240,19 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
       );
       return;
     }
-
     final String rawCost = _costController.text.trim();
-    int? costCents;
-    if (rawCost.isNotEmpty) {
-      final double? parsedCost = double.tryParse(rawCost);
-      if (parsedCost == null || parsedCost < 0) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please enter a valid batch cost.')),
-        );
-        return;
-      }
-      costCents = (parsedCost * 100).round();
+    final double? parsedCost = rawCost.isEmpty
+        ? null
+        : double.tryParse(rawCost);
+    if (parsedCost == null || parsedCost < 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter at least 0 for the batch cost.'),
+        ),
+      );
+      return;
     }
-
+    final int costCents = (parsedCost * 100).round();
     final Quantity quantity = Quantity(
       milliUnits: qtyMilli,
       unit: ingredient.unit,
@@ -243,10 +278,16 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
         final StockBatch? existing = batchId != null
             ? store.batchById(batchId!)
             : null;
+        final Quantity receivedQty = existing == null
+            ? quantity
+            : Quantity(
+                milliUnits: existing.receivedQuantity.milliUnits,
+                unit: ingredient.unit,
+              );
         final StockBatch value = StockBatch(
           id: existing?.id ?? batchId,
-          ingredientId: ingredient.id!,
-          receivedQuantity: existing?.receivedQuantity ?? quantity,
+          ingredientId: existing?.ingredientId ?? ingredient.id!,
+          receivedQuantity: receivedQty,
           remainingQuantity: quantity,
           purchaseCostCents: existing?.purchaseCostCents ?? costCents,
           remainingCostCents: costCents,
@@ -284,7 +325,7 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
     int currentUsableMilli = 0;
     if (ingredient?.id != null) {
       for (final StockBatch b in store.batchesFor(ingredient!.id!)) {
-        if (mode == StockEditorMode.update && b.id == batchId) continue;
+        if (_isUpdateMode && b.id == batchId) continue;
         if (!b.expiryDate.isBefore(now) && b.remainingQuantity.milliUnits > 0) {
           currentUsableMilli += b.remainingQuantity.milliUnits;
         }
@@ -303,9 +344,7 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
     return Scaffold(
       backgroundColor: _kBackgroundWhite,
       appBar: SecondaryAppBar(
-        title: mode == StockEditorMode.receive
-            ? 'Receive stock'
-            : 'Update stock',
+        title: _isUpdateMode ? 'Update stock' : 'Receive stock',
       ),
       body: SafeArea(
         child: Padding(
@@ -322,48 +361,66 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
                 ),
               ),
               const SizedBox(height: 8),
-              InkWell(
-                onTap: mode == StockEditorMode.receive
-                    ? () => _pickIngredient(store)
-                    : null,
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
+              if (_isUpdateMode)
+                Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: mode == StockEditorMode.receive
-                        ? _kBackgroundWhite
-                        : _kDisabledFill,
+                    color: _kDisabledFill,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: _kBorderGrey, width: 1),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          ingredient?.name ?? 'Select ingredient',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                            color: _kTextBody,
+                  child: Text(
+                    ingredient?.name ?? ingredientId ?? 'Unknown ingredient',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w400,
+                      color: _kTextMuted,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                )
+              else
+                InkWell(
+                  onTap: () => _pickIngredient(store),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _kBackgroundWhite,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: _kBorderGrey, width: 1),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            ingredient?.name ?? 'Select ingredient',
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w400,
+                              color: _kTextBody,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          overflow: TextOverflow.ellipsis,
                         ),
-                      ),
-                      if (mode == StockEditorMode.receive)
                         const Icon(
                           Icons.keyboard_arrow_down,
                           size: 20,
                           color: _kTextMuted,
                         ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
               const SizedBox(height: 16),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -6,7 +6,8 @@ import '../../models/inventory_models.dart';
 import '../../providers/app_store.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/formatters.dart';
-import '../../shared/common_ui.dart';
+import '../../widgets/main_navigation_bar.dart';
+import '../../widgets/secondary_app_bar.dart';
 import 'ingredient_batches_page.dart';
 import 'ingredient_editor_page.dart';
 import 'stock_batch_editor_page.dart';
@@ -51,11 +52,32 @@ class InventoryPageState extends State<InventoryPage> {
   }
 
   void openIngredient(String id) {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (BuildContext context) => IngredientBatchesPage(id),
-      ),
-    );
+    final Ingredient? target = context.read<AppStore>().ingredientById(id);
+    final String targetName = target?.name ?? id;
+
+    Navigator.of(context)
+        .push<void>(
+          MaterialPageRoute<void>(
+            builder: (BuildContext context) => IngredientBatchesPage(id),
+          ),
+        )
+        .then((_) {
+          if (!mounted) return;
+          final AppStore store = context.read<AppStore>();
+          final bool stillExists = store.ingredientById(id) != null;
+          final int activeCount = store.ingredients
+              .where((Ingredient i) => i.isActive)
+              .length;
+
+          setState(() {
+            if (!stillExists) {
+              _statusBanner = '$activeCount ingredients · $targetName deleted';
+            } else if (_statusBanner != null &&
+                _statusBanner!.contains('$targetName added')) {
+              _statusBanner = null;
+            }
+          });
+        });
   }
 
   void addIngredient() {
@@ -94,20 +116,34 @@ class InventoryPageState extends State<InventoryPage> {
         });
   }
 
-  DateTime? _nearestRelevantExpiry(List<StockBatch> batches, DateTime now) {
-    final List<StockBatch> positive = batches
-        .where((StockBatch b) => b.remainingQuantity.milliUnits > 0)
+  DateTime? _nearestNonExpiredExpiry(List<StockBatch> batches, DateTime now) {
+    final List<StockBatch> nonExpired = batches
+        .where(
+          (StockBatch b) =>
+              b.remainingQuantity.milliUnits > 0 && !b.expiryDate.isBefore(now),
+        )
         .toList();
-    if (positive.isEmpty) return null;
+    if (nonExpired.isEmpty) return null;
 
-    final List<StockBatch> nonExpired = positive
-        .where((StockBatch b) => !b.expiryDate.isBefore(now))
-        .toList();
-    final List<StockBatch> pool = nonExpired.isNotEmpty ? nonExpired : positive;
-    pool.sort(
+    nonExpired.sort(
       (StockBatch a, StockBatch b) => a.expiryDate.compareTo(b.expiryDate),
     );
-    return pool.first.expiryDate;
+    return nonExpired.first.expiryDate;
+  }
+
+  DateTime? _nearestExpiredDate(List<StockBatch> batches, DateTime now) {
+    final List<StockBatch> expired = batches
+        .where(
+          (StockBatch b) =>
+              b.remainingQuantity.milliUnits > 0 && b.expiryDate.isBefore(now),
+        )
+        .toList();
+    if (expired.isEmpty) return null;
+
+    expired.sort(
+      (StockBatch a, StockBatch b) => a.expiryDate.compareTo(b.expiryDate),
+    );
+    return expired.first.expiryDate;
   }
 
   @override
@@ -139,6 +175,16 @@ class InventoryPageState extends State<InventoryPage> {
       return b.remainingQuantity.milliUnits > 0 && b.expiryDate.isBefore(now);
     }).length;
 
+    int expiredLossCents = 0;
+    for (final StockBatch b in store.stockBatches) {
+      if (b.remainingQuantity.milliUnits > 0 && b.expiryDate.isBefore(now)) {
+        final int? batchLoss = b.remainingCostCents ?? b.purchaseCostCents;
+        if (batchLoss != null && batchLoss > 0) {
+          expiredLossCents += batchLoss;
+        }
+      }
+    }
+
     final List<Ingredient> filteredIngredients = activeIngredients.where((
       Ingredient ing,
     ) {
@@ -161,7 +207,7 @@ class InventoryPageState extends State<InventoryPage> {
 
     return Scaffold(
       backgroundColor: _kBackgroundWhite,
-      appBar: const SecondaryAppBar(title: 'Inventory', showBackButton: false),
+      appBar: const SecondaryAppBar(title: 'Inventory'),
       bottomNavigationBar: const MainNavigationBar(selectedIndex: 2),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -230,6 +276,61 @@ class InventoryPageState extends State<InventoryPage> {
                   ),
                 ),
               ),
+              if (expiredBatchCount > 0) ...<Widget>[
+                const SizedBox(height: 10),
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () {
+                    setState(() {
+                      filter = filter == InventoryFilter.expired
+                          ? InventoryFilter.all
+                          : InventoryFilter.expired;
+                    });
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: filter == InventoryFilter.expired
+                          ? _kAlertAmber.withValues(alpha: 0.14)
+                          : _kAlertAmber.withValues(alpha: 0.07),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: _kAlertAmber.withValues(alpha: 0.35),
+                        width: 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: <Widget>[
+                        Text(
+                          expiredLossCents > 0
+                              ? '$expiredBatchCount ${expiredBatchCount == 1 ? 'expired batch' : 'expired batches'} · Est. loss ${formatMoney(expiredLossCents)}'
+                              : '$expiredBatchCount ${expiredBatchCount == 1 ? 'expired batch' : 'expired batches'}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: _kAlertAmber,
+                          ),
+                        ),
+                        Text(
+                          filter == InventoryFilter.expired
+                              ? 'Showing · Clear'
+                              : 'Review ›',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: _kAlertAmber,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               Row(
                 children: <Widget>[
@@ -270,37 +371,6 @@ class InventoryPageState extends State<InventoryPage> {
                   ),
                 ],
               ),
-              if (filter == InventoryFilter.expired) ...<Widget>[
-                const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: <Widget>[
-                    const Text(
-                      'Showing ingredients with expired batches',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: _kAlertAmber,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          filter = InventoryFilter.all;
-                        });
-                      },
-                      child: const Text(
-                        'Show all',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: _kPrimaryGreen,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
               const SizedBox(height: 8),
               if (store.isLoading && filteredIngredients.isEmpty)
                 const Padding(
@@ -331,32 +401,71 @@ class InventoryPageState extends State<InventoryPage> {
                       (summary?.expiredQuantity.milliUnits ?? 0) > 0;
 
                   final List<StockBatch> batches = store.batchesFor(id);
-                  final DateTime? nearestExpiry = _nearestRelevantExpiry(
+                  final DateTime? nearestActiveExpiry =
+                      _nearestNonExpiredExpiry(batches, now);
+                  final DateTime? nearestExpired = _nearestExpiredDate(
                     batches,
                     now,
                   );
 
-                  String subtitle;
-                  Color subtitleColor = _kTextMuted;
-                  if (usable.milliUnits <= 0 && !hasExpired) {
-                    subtitle = 'Not stocked';
-                  } else if (isLow && nearestExpiry != null) {
-                    subtitle =
-                        'Low stock · Expires ${formatShortDate(nearestExpiry)}';
-                    subtitleColor = _kAlertAmber;
-                  } else if (isLow) {
-                    subtitle = 'Low stock';
-                    subtitleColor = _kAlertAmber;
-                  } else if (nearestExpiry != null) {
-                    subtitle = 'Expires ${formatShortDate(nearestExpiry)}';
-                    if (hasExpiring || hasExpired) {
-                      subtitleColor = _kAlertAmber;
+                  int ingredientExpiredLossCents = 0;
+                  for (final StockBatch b in batches) {
+                    if (b.remainingQuantity.milliUnits > 0 &&
+                        b.expiryDate.isBefore(now)) {
+                      final int? batchLoss =
+                          b.remainingCostCents ?? b.purchaseCostCents;
+                      if (batchLoss != null && batchLoss > 0) {
+                        ingredientExpiredLossCents += batchLoss;
+                      }
                     }
-                  } else {
-                    subtitle = 'Not stocked';
                   }
 
-                  final bool showChevron = isLow || hasExpiring || hasExpired;
+                  String subtitle;
+                  Color subtitleColor = _kTextMuted;
+
+                  switch (filter) {
+                    case InventoryFilter.lowStock:
+                      subtitle = 'Low stock';
+                      subtitleColor = _kAlertAmber;
+                    case InventoryFilter.expiring:
+                      subtitle = nearestActiveExpiry != null
+                          ? 'Expires ${formatShortDate(nearestActiveExpiry)}'
+                          : 'Expiring soon';
+                      subtitleColor = _kAlertAmber;
+                    case InventoryFilter.expired:
+                      final String datePart = nearestExpired != null
+                          ? 'Expired ${formatShortDate(nearestExpired)}'
+                          : 'Expired';
+                      subtitle = ingredientExpiredLossCents > 0
+                          ? '$datePart · Est. loss ${formatMoney(ingredientExpiredLossCents)}'
+                          : datePart;
+                      subtitleColor = _kAlertAmber;
+                    case InventoryFilter.all:
+                      if (isLow) {
+                        subtitle = 'Low stock';
+                        subtitleColor = _kAlertAmber;
+                      } else if (usable.milliUnits <= 0 && hasExpired) {
+                        subtitle = nearestExpired != null
+                            ? 'Expired ${formatShortDate(nearestExpired)}'
+                            : 'Expired';
+                        subtitleColor = _kAlertAmber;
+                      } else if (nearestActiveExpiry != null) {
+                        subtitle =
+                            'Expires ${formatShortDate(nearestActiveExpiry)}';
+                        if (hasExpiring) {
+                          subtitleColor = _kAlertAmber;
+                        }
+                      } else {
+                        subtitle = 'Not stocked';
+                      }
+                  }
+
+                  final bool showChevron = switch (filter) {
+                    InventoryFilter.lowStock => isLow,
+                    InventoryFilter.expiring => hasExpiring,
+                    InventoryFilter.expired => hasExpired,
+                    InventoryFilter.all => isLow || hasExpiring || hasExpired,
+                  };
 
                   return InkWell(
                     onTap: id.isNotEmpty ? () => openIngredient(id) : null,
@@ -414,35 +523,13 @@ class InventoryPageState extends State<InventoryPage> {
                     ),
                   );
                 }),
-              if (expiredBatchCount > 0) ...<Widget>[
-                const SizedBox(height: 16),
-                GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      filter = filter == InventoryFilter.expired
-                          ? InventoryFilter.all
-                          : InventoryFilter.expired;
-                    });
-                  },
-                  behavior: HitTestBehavior.opaque,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Text(
-                      '$expiredBatchCount ${expiredBatchCount == 1 ? 'expired batch' : 'expired batches'} · Review ›',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: _kAlertAmber,
-                      ),
-                    ),
-                  ),
+              if (filter == InventoryFilter.all) ...<Widget>[
+                const SizedBox(height: 18),
+                AppPrimaryButton(
+                  label: '+ Receive stock',
+                  onPressed: receiveStock,
                 ),
               ],
-              const SizedBox(height: 18),
-              AppPrimaryButton(
-                label: '+ Receive stock',
-                onPressed: receiveStock,
-              ),
             ],
           ),
         ),

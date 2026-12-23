@@ -190,6 +190,38 @@ class AppStore extends ChangeNotifier {
     }
   }
 
+  Future<void> deleteStockBatch(String batchId) async {
+    isSaving = true;
+    error = null;
+    notifyListeners();
+    try {
+      await _storage.deleteStockBatch(batchId);
+      _syncFromRepositories();
+    } on AppError catch (e) {
+      error = e;
+      rethrow;
+    } finally {
+      isSaving = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> deleteIngredient(String targetIngredientId) async {
+    isSaving = true;
+    error = null;
+    notifyListeners();
+    try {
+      await _storage.deleteIngredient(targetIngredientId);
+      _syncFromRepositories();
+    } on AppError catch (e) {
+      error = e;
+      rethrow;
+    } finally {
+      isSaving = false;
+      notifyListeners();
+    }
+  }
+
   ProductCostResult costFor(String productId) {
     final Product? product = productById(productId);
     if (product == null) {

@@ -599,6 +599,43 @@ class StorageService {
     return saved;
   }
 
+  Future<void> deleteIngredient(String targetIngredientId) async {
+    final String id = targetIngredientId.trim();
+    if (id.isEmpty) {
+      throw const AppError(
+        code: 'missing-id',
+        message: 'Ingredient ID is required for delete.',
+      );
+    }
+
+    if (isCloudEnabled) {
+      try {
+        final QuerySnapshot batchSnap = await _db
+            .collection('stock_batches')
+            .where('ingredientId', isEqualTo: id)
+            .get();
+
+        final WriteBatch writeBatch = _db.batch();
+        writeBatch.delete(_db.collection('ingredients').doc(id));
+        for (final QueryDocumentSnapshot doc in batchSnap.docs) {
+          writeBatch.delete(doc.reference);
+        }
+        await writeBatch.commit();
+      } on FirebaseException catch (e) {
+        throw AppError(
+          code: e.code,
+          message: e.message ?? 'Failed to delete ingredient from Firebase.',
+          retryable: true,
+        );
+      }
+    } else {
+      await Future<void>.delayed(const Duration(milliseconds: 160));
+    }
+
+    _ingredients.removeWhere((Ingredient i) => i.id == id);
+    _stockBatches.removeWhere((StockBatch b) => b.ingredientId == id);
+  }
+
   Future<StockBatch> insertStockBatch(
     StockBatch value,
     String requestId,
@@ -681,6 +718,33 @@ class StorageService {
       _stockBatches[idx] = saved;
     }
     return saved;
+  }
+
+  Future<void> deleteStockBatch(String batchId) async {
+    final String id = batchId.trim();
+    if (id.isEmpty) {
+      throw const AppError(
+        code: 'missing-id',
+        message: 'Batch ID is required for delete.',
+      );
+    }
+
+    if (isCloudEnabled) {
+      try {
+        await _db.collection('stock_batches').doc(id).delete();
+      } on FirebaseException catch (e) {
+        throw AppError(
+          code: e.code,
+          message: e.message ?? 'Failed to delete stock batch from Firebase.',
+          retryable: true,
+        );
+      }
+    } else {
+      await Future<void>.delayed(const Duration(milliseconds: 160));
+    }
+
+    _stockBatches.removeWhere((StockBatch b) => b.id == id);
+    _receivedRequestCache.removeWhere((_, StockBatch b) => b.id == id);
   }
 
   Future<Product> upsertProduct(Product value) async {
