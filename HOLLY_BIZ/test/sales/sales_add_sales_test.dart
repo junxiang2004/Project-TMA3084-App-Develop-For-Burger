@@ -15,6 +15,7 @@ import 'package:holly_biz/services/sales_service.dart';
 class MockSalesService extends Mock implements SalesService {}
 
 class MockAppStore extends Mock with ChangeNotifier implements AppStore {}
+
 class MockFirestore extends Mock implements FirebaseFirestore {}
 
 void main() {
@@ -188,31 +189,29 @@ void main() {
     );
   });
 
-// TC-18
-  testWidgets('TC-18: New sale is shown properly', (
-      WidgetTester tester,
-      ) async {
+  // TC-18
+  testWidgets('TC-18: New sale is shown properly', (WidgetTester tester) async {
     when(() => mockAppStore.activeReceipts).thenReturn(<Receipt>[]);
 
     when(() => mockAppStore.salesTodayCents).thenReturn(0);
 
-    when(() => mockAppStore.recordSale(any(), any(), any())).thenAnswer((_) async {
+    when(() => mockAppStore.recordSale(any(), any(), any()))
+        .thenAnswer((_) async {
+          when(() => mockAppStore.activeReceipts)
+              .thenReturn(<Receipt>[testReceipt]);
 
-      when(() => mockAppStore.activeReceipts).thenReturn(<Receipt>[testReceipt]);
+          when(() => mockAppStore.salesTodayCents)
+              .thenReturn(testReceipt.totalRevenueCents());
 
-      when(() => mockAppStore.salesTodayCents).thenReturn(testReceipt.totalRevenueCents());
+          mockAppStore.notifyListeners();
 
-      mockAppStore.notifyListeners();
-
-      return testReceipt;
-    });
+          return testReceipt;
+        });
 
     await tester.pumpWidget(
       ChangeNotifierProvider<AppStore>.value(
         value: mockAppStore,
-        child: const MaterialApp(
-          home: SalesPage(),
-        ),
+        child: const MaterialApp(home: SalesPage()),
       ),
     );
 
@@ -235,8 +234,7 @@ void main() {
     expect(find.text('No recent receipts'), findsNothing);
     expect(find.text('RM 100.00'), findsNWidgets(2));
 
-    verify(
-          () => mockAppStore.recordSale('event-001', any(), 'req-test1'),
-    ).called(1);
+    verify(() => mockAppStore.recordSale('event-001', any(), 'req-test1'))
+        .called(1);
   });
 }

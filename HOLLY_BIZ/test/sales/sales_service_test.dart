@@ -17,11 +17,7 @@ void main() {
     await expectLater(
       salesService.recordSale('event-001', [], 'req-024'),
       throwsA(
-        isA<AppError>().having(
-              (error) => error.code,
-          'code',
-          'invalid-items',
-        ),
+        isA<AppError>().having((error) => error.code, 'code', 'invalid-items'),
       ),
     );
   });
@@ -40,16 +36,13 @@ void main() {
     await expectLater(
       salesService.recordSale('event-001', [item], 'req-025'),
       throwsA(
-        isA<AppError>().having(
-              (error) => error.code,
-          'code',
-          'invalid-items',
-        ),
+        isA<AppError>().having((error) => error.code, 'code', 'invalid-items'),
       ),
     );
   });
 
-  group('Sales stock', () { // Prepare test data for TC-46 and TC-47 : an active event, a burger and 3 buns.
+  group('Sales stock', () {
+    // Prepare test data for TC-46 and TC-47 : an active event, a burger and 3 buns.
     late FakeFirebaseFirestore db;
     late SalesService salesService;
 
@@ -107,8 +100,7 @@ void main() {
       await salesService.recordSale('event-046', [item], 'req-046');
 
       final receipts = await db.collection('receipts').get();
-      final stock =
-      await db.collection('stock_batches').doc('batch-046').get();
+      final stock = await db.collection('stock_batches').doc('batch-046').get();
 
       expect(receipts.docs.length, 1);
 
@@ -139,15 +131,14 @@ void main() {
         salesService.recordSale('event-046', [item], 'req-047'),
         throwsA(
           isA<AppError>().having(
-                (error) => error.code,
+            (error) => error.code,
             'code',
             'inactive-event',
           ),
         ),
       );
 
-      final stock =
-      await db.collection('stock_batches').doc('batch-046').get();
+      final stock = await db.collection('stock_batches').doc('batch-046').get();
       final receipts = await db.collection('receipts').get();
 
       expect(stock.data()!['remainingQuantity']['milliUnits'], 3000);

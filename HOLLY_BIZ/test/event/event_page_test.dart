@@ -11,19 +11,18 @@ import 'package:holly_biz/services/financial_summary_service.dart';
 import 'package:holly_biz/services/app_store.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-class MockBusinessEventService extends Mock implements BusinessEventService{}
+class MockBusinessEventService extends Mock implements BusinessEventService {}
 
 class MockFirestore extends Mock implements FirebaseFirestore {}
 
-class MockSaleService extends Mock implements SalesService{}
+class MockSaleService extends Mock implements SalesService {}
 
-class MockFinancialEntryService extends Mock implements FinancialEntryService{}
+class MockFinancialEntryService extends Mock implements FinancialEntryService {}
 
-class MockFinancialSummaryService extends Mock implements FinancialSummaryService{}
+class MockFinancialSummaryService extends Mock
+    implements FinancialSummaryService {}
 
-
-void main(){
-
+void main() {
   group('Event page', () {
     late BusinessEvent event;
     late MockBusinessEventService mockEventService;
@@ -70,57 +69,58 @@ void main(){
       );
     });
 
-  // TC10
-  test('TC-10 : Create event function (valid)',() async{
-    final event= BusinessEvent(name: 'Test Event',location: 'test Location',
-        startDate: DateTime(2026,12,10), endDate: DateTime(2026,12,20));
-    final mockEventService = MockBusinessEventService();
-    final mockSalesService = MockSaleService();
-    final mockEntryService = MockFinancialEntryService();
-    final mockSummaryService = MockFinancialSummaryService();
+    // TC10
+    test('TC-10 : Create event function (valid)', () async {
+      final event = BusinessEvent(
+        name: 'Test Event',
+        location: 'test Location',
+        startDate: DateTime(2026, 12, 10),
+        endDate: DateTime(2026, 12, 20),
+      );
+      final mockEventService = MockBusinessEventService();
+      final mockSalesService = MockSaleService();
+      final mockEntryService = MockFinancialEntryService();
+      final mockSummaryService = MockFinancialSummaryService();
 
+      when(() => mockEventService.addEvent(event, requestId: 'req-001'))
+          .thenAnswer((_) async => event);
 
-    when(
-        () => mockEventService.addEvent(event,
-        requestId: 'req-001',),
-    ).thenAnswer((_) async => event);
+      when(() => mockEventService.getEvents())
+          .thenAnswer((_) => const Stream.empty());
+      when(() => mockSalesService.getProducts())
+          .thenAnswer((_) => const Stream.empty());
+      when(() => mockSalesService.getReceipts())
+          .thenAnswer((_) => const Stream.empty());
 
-    when (() => mockEventService.getEvents()).thenAnswer((_) => const Stream.empty());
-    when (() => mockSalesService.getProducts()).thenAnswer((_) => const Stream.empty());
-    when (() => mockSalesService.getReceipts()).thenAnswer((_) => const Stream.empty());
+      final appStore = AppStore(
+        eventService: mockEventService,
+        salesService: mockSalesService,
+        entryService: mockEntryService,
+        summaryService: mockSummaryService,
+      );
 
-    final appStore = AppStore(
-      eventService: mockEventService,
-      salesService: mockSalesService,
-      entryService: mockEntryService,
-      summaryService: mockSummaryService,
-    );
+      addTearDown(appStore.dispose);
 
-  addTearDown(appStore.dispose);
+      final savedEvent = await appStore.createEvent(event, 'req-001');
 
-  final savedEvent = await appStore.createEvent(event, 'req-001');
+      expect(appStore.events.length, 1);
+      expect(appStore.events, contains(savedEvent));
+    });
 
-  expect(appStore.events.length,1);
-  expect(appStore.events, contains(savedEvent));
-});
+    // TC11
+    test('TC-11: Reject invalid event dates', () {
+      final event = BusinessEvent(
+        name: 'Test Event',
+        location: 'test location',
+        startDate: DateTime(2026, 12, 20),
+        endDate: DateTime(2026, 12, 10),
+      );
 
-  // TC11
-  test('TC-11: Reject invalid event dates', () {
-    final event = BusinessEvent(
-      name: 'Test Event',
-      location: 'test location',
-      startDate: DateTime(2026, 12, 20),
-      endDate: DateTime(2026, 12, 10),
-    );
+      final mockFirestore = MockFirestore();
+      final eventService = BusinessEventService(db: mockFirestore);
 
-    final mockFirestore = MockFirestore();
-    final eventService = BusinessEventService(db: mockFirestore);
-
-    expect(
-          () => eventService.eventToMap(event),
-      throwsException,
-    );
-  });
+      expect(() => eventService.eventToMap(event), throwsException);
+    });
 
     // TC20
     testWidgets('TC-20: New event is shown properly', (tester) async {
