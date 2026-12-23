@@ -13,7 +13,7 @@ class StorageService {
   int _nextBatchNumber = 108;
 
   StorageService({FirebaseFirestore? firestore})
-    : _firestoreOverride = firestore {
+      : _firestoreOverride = firestore {
     if (!isCloudEnabled) {
       _seedLocalMemory();
     }
@@ -80,6 +80,7 @@ class StorageService {
           final Map<String, dynamic> data = Map<String, dynamic>.of(
             (doc.data() as Map<String, dynamic>?) ?? <String, dynamic>{},
           );
+          data['id'] ??= doc.id;
           return Ingredient.fromJson(data);
         }),
       );
@@ -385,9 +386,9 @@ class StorageService {
   }
 
   Future<StockBatch> insertStockBatch(
-    StockBatch value,
-    String requestId,
-  ) async {
+      StockBatch value,
+      String requestId,
+      ) async {
     if (_receivedRequestCache.containsKey(requestId)) {
       return _receivedRequestCache[requestId]!;
     }
@@ -460,11 +461,66 @@ class StorageService {
     }
 
     final int idx = _stockBatches.indexWhere(
-      (StockBatch b) => b.id == targetId,
+          (StockBatch b) => b.id == targetId,
     );
     if (idx >= 0) {
       _stockBatches[idx] = saved;
     }
     return saved;
+  }
+
+  Future<void> deleteStockBatch(String batchId) async {
+    if (isCloudEnabled) {
+      try {
+        await _db.collection('stock_batches').doc(batchId).delete();
+      } on FirebaseException catch (e) {
+        throw AppError(
+          code: e.code,
+          message: e.message ?? 'Failed to delete stock batch from Firebase.',
+          retryable: true,
+        );
+      }
+    } else {
+      await Future<void>.delayed(const Duration(milliseconds: 160));
+    }
+
+    _stockBatches.removeWhere((StockBatch b) => b.id == batchId);
+    _receivedRequestCache.removeWhere(
+          (_, StockBatch cached) => cached.id == batchId,
+    );
+  }
+
+  Future<void> deleteIngredient(String ingredientId) async {
+    if (isCloudEnabled) {
+      try {
+        final QuerySnapshot relatedBatches = await _db
+            .collection('stock_batches')
+            .where('ingredientId', isEqualTo: ingredientId)
+            .get();
+
+        final WriteBatch batch = _db.batch();
+        for (final QueryDocumentSnapshot doc in relatedBatches.docs) {
+          batch.delete(doc.reference);
+        }
+        batch.delete(_db.collection('ingredients').doc(ingredientId));
+        await batch.commit();
+      } on FirebaseException catch (e) {
+        throw AppError(
+          code: e.code,
+          message: e.message ?? 'Failed to delete ingredient from Firebase.',
+          retryable: true,
+        );
+      }
+    } else {
+      await Future<void>.delayed(const Duration(milliseconds: 160));
+    }
+
+    _stockBatches.removeWhere(
+          (StockBatch b) => b.ingredientId == ingredientId,
+    );
+    _ingredients.removeWhere((Ingredient i) => i.id == ingredientId);
+    _receivedRequestCache.removeWhere(
+          (_, StockBatch cached) => cached.ingredientId == ingredientId,
+    );
   }
 }
