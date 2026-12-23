@@ -13,7 +13,7 @@ class StorageService {
   int _nextBatchNumber = 108;
 
   StorageService({FirebaseFirestore? firestore})
-      : _firestoreOverride = firestore {
+    : _firestoreOverride = firestore {
     if (!isCloudEnabled) {
       _seedLocalMemory();
     }
@@ -386,9 +386,9 @@ class StorageService {
   }
 
   Future<StockBatch> insertStockBatch(
-      StockBatch value,
-      String requestId,
-      ) async {
+    StockBatch value,
+    String requestId,
+  ) async {
     if (_receivedRequestCache.containsKey(requestId)) {
       return _receivedRequestCache[requestId]!;
     }
@@ -461,7 +461,7 @@ class StorageService {
     }
 
     final int idx = _stockBatches.indexWhere(
-          (StockBatch b) => b.id == targetId,
+      (StockBatch b) => b.id == targetId,
     );
     if (idx >= 0) {
       _stockBatches[idx] = saved;
@@ -486,7 +486,7 @@ class StorageService {
 
     _stockBatches.removeWhere((StockBatch b) => b.id == batchId);
     _receivedRequestCache.removeWhere(
-          (_, StockBatch cached) => cached.id == batchId,
+      (_, StockBatch cached) => cached.id == batchId,
     );
   }
 
@@ -515,12 +515,10 @@ class StorageService {
       await Future<void>.delayed(const Duration(milliseconds: 160));
     }
 
-    _stockBatches.removeWhere(
-          (StockBatch b) => b.ingredientId == ingredientId,
-    );
+    _stockBatches.removeWhere((StockBatch b) => b.ingredientId == ingredientId);
     _ingredients.removeWhere((Ingredient i) => i.id == ingredientId);
     _receivedRequestCache.removeWhere(
-          (_, StockBatch cached) => cached.ingredientId == ingredientId,
+      (_, StockBatch cached) => cached.ingredientId == ingredientId,
     );
   }
 }

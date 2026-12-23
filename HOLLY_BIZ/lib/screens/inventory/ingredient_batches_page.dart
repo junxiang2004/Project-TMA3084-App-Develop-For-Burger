@@ -101,14 +101,12 @@ class IngredientBatchesPageState extends State<IngredientBatchesPage> {
       );
     } on AppError catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to delete batch: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Failed to delete batch: $e')));
     } finally {
       if (mounted) {
         setState(() => _isDeleting = false);
@@ -153,9 +151,8 @@ class IngredientBatchesPageState extends State<IngredientBatchesPage> {
       Navigator.of(context).pop(true);
     } on AppError catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -184,9 +181,9 @@ class IngredientBatchesPageState extends State<IngredientBatchesPage> {
     final AppStore store = context.watch<AppStore>();
     final Ingredient? ingredient = store.ingredientById(ingredientId);
     final List<StockBatch> batches =
-    List<StockBatch>.of(store.batchesFor(ingredientId))..sort(
+        List<StockBatch>.of(store.batchesFor(ingredientId))..sort(
           (StockBatch a, StockBatch b) => b.receivedAt.compareTo(a.receivedAt),
-    );
+        );
 
     final DateTime now = DateTime.now();
     final MeasurementUnit unit = ingredient?.unit ?? MeasurementUnit.pcs;
@@ -257,13 +254,13 @@ class IngredientBatchesPageState extends State<IngredientBatchesPage> {
                   final String statusLine;
                   if (isExpired) {
                     statusLine =
-                    'Expired ${formatShortDate(batch.expiryDate)} · Not for sale';
+                        'Expired ${formatShortDate(batch.expiryDate)} · Not for sale';
                   } else if (isReceivedToday) {
                     statusLine =
-                    'Received ${formatShortDate(batch.receivedAt)} · Expires ${formatShortDate(batch.expiryDate)}';
+                        'Received ${formatShortDate(batch.receivedAt)} · Expires ${formatShortDate(batch.expiryDate)}';
                   } else {
                     statusLine =
-                    'Usable · Expires ${formatShortDate(batch.expiryDate)}';
+                        'Usable · Expires ${formatShortDate(batch.expiryDate)}';
                   }
 
                   return InkWell(
@@ -372,8 +369,9 @@ class IngredientBatchesPageState extends State<IngredientBatchesPage> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _kDangerRed,
                       foregroundColor: _kBackgroundWhite,
-                      disabledBackgroundColor:
-                      _kDangerRed.withValues(alpha: 0.4),
+                      disabledBackgroundColor: _kDangerRed.withValues(
+                        alpha: 0.4,
+                      ),
                       disabledForegroundColor: _kBackgroundWhite,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(
