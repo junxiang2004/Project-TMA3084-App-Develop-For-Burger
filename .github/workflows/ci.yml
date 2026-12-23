@@ -59,6 +59,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y lcov
 
+      - name: Filter coverage report on business logic
+        run: lcov --extract coverage/lcov.info '*/lib/models/*' '*/lib/services/*' '*/lib/repositories/*' '*/lib/providers/*' -o coverage/filtered_lcov.info
+
+      - name: Generate filtered coverage report
+        run: lcov --summary coverage/filtered_lcov.info
+        
       - name: Generate coverage report
         run: lcov --summary coverage/lcov.info
 
