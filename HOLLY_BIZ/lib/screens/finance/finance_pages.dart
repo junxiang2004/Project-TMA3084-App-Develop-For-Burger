@@ -775,8 +775,181 @@ class _EventEntriesPageState extends State<EventEntriesPage> {
   }
 }
 
+class _AddEntryDialog extends StatefulWidget {
+  final String eventId;
+  const _AddEntryDialog({required this.eventId});
+
+  @override
+  State<_AddEntryDialog> createState() => _AddEntryDialogState();
+}
+
+class _AddEntryDialogState extends State<_AddEntryDialog> {
+  late final TextEditingController labelController;
+  late final TextEditingController amountController;
+  EntryType selectedType = EntryType.additionalIncome;
+  String? errorText;
+  bool isSaving = false;
+  DateTime? selectedDate;
+
+  @override
+  void initState() {
+    super.initState();
+    labelController = TextEditingController();
+    amountController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    labelController.dispose();
+    amountController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: selectedDate ?? DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+
+    if (picked != null && picked != selectedDate) {
+      setState(() {
+        selectedDate = picked;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appStore = context.read<AppStore>();
+
+    return AlertDialog(
+      title: const Text("Add Financial Entry"),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: labelController,
+              enabled: !isSaving,
+              decoration: const InputDecoration(labelText: "Label"),
+            ),
+            const SizedBox(height: 15),
+            DropdownButtonFormField<EntryType>(
+              initialValue: selectedType,
+              decoration: const InputDecoration(labelText: "Entry Type"),
+              items: const [
+                DropdownMenuItem(
+                  value: EntryType.additionalIncome,
+                  child: Text("Additional Income"),
+                ),
+                DropdownMenuItem(
+                  value: EntryType.operatingExpense,
+                  child: Text("Operating Expense"),
+                ),
+              ],
+              onChanged: isSaving
+                  ? null
+                  : (EntryType? value) {
+                      if (value != null) {
+                        setState(() {
+                          selectedType = value;
+                        });
+                      }
+                    },
+            ),
+            const SizedBox(height: 15),
+            TextField(
+              controller: amountController,
+              enabled: !isSaving,
+              decoration: InputDecoration(
+                labelText: "Amount (RM)",
+                errorText: errorText,
+              ),
+            ),
+            const SizedBox(height: 20),
+            ListTile(
+              leading: const Icon(Icons.calendar_today),
+              title: Text(
+                selectedDate == null
+                    ? "Select date for entry"
+                    : "Entry Date ${selectedDate!.day}/${selectedDate!.month}/${selectedDate!.year}",
+              ),
+              onTap: _pickDate,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: isSaving ? null : () => Navigator.pop(context, false),
+          child: const Text("Cancel"),
+        ),
+        ElevatedButton(
+          onPressed: isSaving
+              ? null
+              : () async {
+                  final parseRm = double.tryParse(amountController.text.trim());
+                  if (parseRm == null || parseRm <= 0) {
+                    setState(() {
+                      errorText = "Enter a Valid Amount Greater than 0";
+                    });
+                    return;
+                  }
+
+                  setState(() {
+                    errorText = null;
+                    isSaving = true;
+                  });
+
+                  final amountCents = (parseRm * 100).round();
+                  final trimmedLabel = labelController.text.trim();
+
+                  final newEntry = FinancialEntry(
+                    id: "Entry-${DateTime.now().millisecondsSinceEpoch}",
+                    eventId: widget.eventId,
+                    type: selectedType,
+                    label: trimmedLabel.isEmpty
+                        ? "Untitled Entry"
+                        : trimmedLabel,
+                    amountCents: amountCents,
+                    occurredAt: selectedDate ?? DateTime.now(),
+                  );
+
+                  try {
+                    await appStore.entryService.addEntry(newEntry);
+                    await appStore.summaryService.applyEntryToSummary(
+                      eventId: widget.eventId,
+                      type: selectedType,
+                      amountCents: amountCents,
+                    );
+                    if (context.mounted) {
+                      Navigator.pop(context, true);
+                    }
+                  } catch (e) {
+                    if (context.mounted) {
+                      setState(() {
+                        isSaving = false;
+                        errorText = "Failed to save entry: $e";
+                      });
+                    }
+                  }
+                },
+          child: isSaving
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text("Save"),
+        ),
+      ],
+    );
+  }
+}
+
 Future<void> addEntry(BuildContext context, String eventId) async {
-  final appStore = context.read<AppStore>();
   if (eventId.isEmpty) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
@@ -784,172 +957,13 @@ Future<void> addEntry(BuildContext context, String eventId) async {
     return;
   }
 
-  final labelController = TextEditingController();
-  final amountController = TextEditingController();
-  EntryType selectedType = EntryType.additionalIncome;
-  String? errorText;
-  bool isSaving = false;
-  DateTime? selectedDate;
+  final bool? created = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => _AddEntryDialog(eventId: eventId),
+  );
 
-  try {
-    final bool? created = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            Future<void> pickDate() async {
-              final DateTime? picked = await showDatePicker(
-                context: context,
-                initialDate: selectedDate ?? DateTime.now(),
-                firstDate: DateTime(2000),
-                lastDate: DateTime(2100),
-              );
-
-              if (picked != null && picked != selectedDate) {
-                setDialogState(() {
-                  selectedDate = picked;
-                });
-              }
-            }
-
-            return AlertDialog(
-              title: const Text("Add Financial Entry"),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: labelController,
-                      enabled: !isSaving,
-                      decoration: const InputDecoration(labelText: "Label"),
-                    ),
-                    SizedBox(height: 15),
-                    DropdownButtonFormField<EntryType>(
-                      initialValue: selectedType,
-                      decoration: const InputDecoration(
-                        labelText: "Entry Type",
-                      ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: EntryType.additionalIncome,
-                          child: Text("Additional Income"),
-                        ),
-                        DropdownMenuItem(
-                          value: EntryType.operatingExpense,
-                          child: Text("Operating Expense"),
-                        ),
-                      ],
-                      onChanged: isSaving
-                          ? null
-                          : (EntryType? value) {
-                              if (value != null) {
-                                setDialogState(() {
-                                  selectedType = value;
-                                });
-                              }
-                            },
-                    ),
-                    SizedBox(height: 15),
-                    TextField(
-                      controller: amountController,
-                      enabled: !isSaving,
-                      decoration: InputDecoration(
-                        labelText: "Amount (RM)",
-                        errorText: errorText,
-                      ),
-                    ),
-                    SizedBox(height: 20),
-                    ListTile(
-                      leading: const Icon(Icons.calendar_today),
-                      title: Text(
-                        selectedDate == null
-                            ? "Select date for entry"
-                            : "Entry Date ${selectedDate!.day}/${selectedDate!.month}/${selectedDate!.year}",
-                      ),
-                      onTap: pickDate,
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: isSaving
-                      ? null
-                      : () => Navigator.pop(dialogContext, false),
-                  child: const Text("Cancel"),
-                ),
-                ElevatedButton(
-                  onPressed: isSaving
-                      ? null
-                      : () async {
-                          final parseRm = double.tryParse(
-                            amountController.text.trim(),
-                          );
-                          if (parseRm == null || parseRm <= 0) {
-                            setDialogState(() {
-                              errorText = "Enter a Valid Amount Greater than 0";
-                            });
-                            return;
-                          }
-
-                          setDialogState(() {
-                            errorText = null;
-                            isSaving = true;
-                          });
-
-                          final amountCents = (parseRm * 100).round();
-                          final trimmedLabel = labelController.text.trim();
-
-                          final newEntry = FinancialEntry(
-                            id: "Entry-${DateTime.now().millisecondsSinceEpoch}",
-                            eventId: eventId,
-                            type: selectedType,
-                            label: trimmedLabel.isEmpty
-                                ? "Untitled Entry"
-                                : trimmedLabel,
-                            amountCents: amountCents,
-                            occurredAt: selectedDate ?? DateTime.now(),
-                          );
-
-                          try {
-                            await appStore.entryService.addEntry(newEntry);
-                            await appStore.summaryService.applyEntryToSummary(
-                              eventId: eventId,
-                              type: selectedType,
-                              amountCents: amountCents,
-                            );
-                            if (dialogContext.mounted) {
-                              Navigator.pop(dialogContext, true);
-                            }
-                          } catch (e) {
-                            if (dialogContext.mounted) {
-                              setDialogState(() {
-                                isSaving = false;
-                                errorText = "Failed to save entry: $e";
-                              });
-                            }
-                          }
-                        },
-                  child: isSaving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text("Save"),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-    if (created == true && context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text("Entry added")));
-    }
-  } finally {
-    labelController.dispose();
-    amountController.dispose();
+  if (created == true && context.mounted) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text("Entry added")));
   }
 }
