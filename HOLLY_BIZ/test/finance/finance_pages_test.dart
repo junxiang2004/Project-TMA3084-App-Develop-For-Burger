@@ -10,6 +10,7 @@ import 'package:holly_biz/services/financial_summary_service.dart';
 import 'package:holly_biz/services/financial_entry_service.dart';
 import 'package:holly_biz/services/sales_service.dart';
 import 'package:holly_biz/models/business_event.dart';
+import 'package:holly_biz/models/financial_entry.dart';
 import 'package:holly_biz/models/financial_summary.dart';
 import 'package:holly_biz/models/enums.dart';
 
@@ -23,6 +24,19 @@ class MockFinancialEntryService extends Mock implements FinancialEntryService {}
 class MockSalesService extends Mock implements SalesService {}
 
 void main() {
+  setUpAll(() {
+    registerFallbackValue(
+      FinancialEntry(
+        id: 'fallback',
+        eventId: 'event_001',
+        type: EntryType.additionalIncome,
+        amountCents: 0,
+        occurredAt: DateTime.now(),
+      ),
+    );
+    registerFallbackValue(EntryType.additionalIncome);
+  });
+
   late MockBusinessEventService mockEventService;
   late MockFinancialSummaryService mockSummaryService;
   late MockFinancialEntryService mockEntryService;
@@ -127,5 +141,114 @@ void main() {
     expect(find.text('Operating expenses'), findsOneWidget);
 
     expect(find.text("RM 0.00"), findsWidgets);
+  });
+
+  // TC-49
+  testWidgets("Test the add entry function (valid)", (
+    WidgetTester tester,
+  ) async {
+    when(() => mockEntryService.addEntry(any())).thenAnswer((_) async {});
+    when(
+      () => mockSummaryService.applyEntryToSummary(
+        eventId: any(named: 'eventId'),
+        type: any(named: 'type'),
+        amountCents: any(named: 'amountCents'),
+      ),
+    ).thenAnswer((_) async {});
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppStore>.value(
+        value: appStore,
+        child: const MaterialApp(home: Scaffold(body: EventFinancesPage())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text("+ Add Entry"));
+    await tester.pumpAndSettle();
+
+    expect(find.text("Add Financial Entry"), findsOneWidget);
+
+    final labelField = find.widgetWithText(TextField, "Label");
+    final amountField = find.widgetWithText(TextField, "Amount (RM)");
+
+    await tester.enterText(labelField, "testEntry");
+    await tester.enterText(amountField, "150.00");
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text("Save"));
+    await tester.pumpAndSettle();
+
+    verify(() => mockEntryService.addEntry(any())).called(1);
+    verify(
+      () => mockSummaryService.applyEntryToSummary(
+        eventId: 'event_001',
+        type: EntryType.additionalIncome,
+        amountCents: 15000,
+      ),
+    ).called(1);
+
+    expect(find.text("Entry added"), findsOneWidget);
+  });
+
+  // TC-50
+  testWidgets("Test the add entry function (invalid)", (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppStore>.value(
+        value: appStore,
+        child: const MaterialApp(home: Scaffold(body: EventFinancesPage())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text("+ Add Entry"));
+    await tester.pumpAndSettle();
+
+    final labelField = find.widgetWithText(TextField, "Label");
+    final amountField = find.widgetWithText(TextField, "Amount (RM)");
+
+    await tester.enterText(labelField, "testEntry");
+    await tester.enterText(amountField, "0");
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text("Save"));
+    await tester.pumpAndSettle();
+
+    expect(find.text("Enter a Valid Amount Greater than 0"), findsOneWidget);
+
+    verifyNever(() => mockEntryService.addEntry(any()));
+  });
+
+  // TC-51
+  testWidgets("Test the add entry function (boundary)", (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppStore>.value(
+        value: appStore,
+        child: const MaterialApp(home: Scaffold(body: EventFinancesPage())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text("+ Add Entry"));
+    await tester.pumpAndSettle();
+
+    // 2. Enter invalid amount (0)
+    final labelField = find.widgetWithText(TextField, "Label");
+    final amountField = find.widgetWithText(TextField, "Amount (RM)");
+
+    await tester.enterText(labelField, "testEntry");
+    await tester.enterText(amountField, "-1");
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text("Save"));
+    await tester.pumpAndSettle();
+
+    expect(find.text("Enter a Valid Amount Greater than 0"), findsOneWidget);
+
+    verifyNever(() => mockEntryService.addEntry(any()));
   });
 }
