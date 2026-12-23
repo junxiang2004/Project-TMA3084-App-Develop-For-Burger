@@ -241,10 +241,14 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
       return;
     }
     final String rawCost = _costController.text.trim();
-    final double? parsedCost = rawCost.isEmpty ? null : double.tryParse(rawCost);
+    final double? parsedCost = rawCost.isEmpty
+        ? null
+        : double.tryParse(rawCost);
     if (parsedCost == null || parsedCost < 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter at least 0 for the batch cost.')),
+        const SnackBar(
+          content: Text('Please enter at least 0 for the batch cost.'),
+        ),
       );
       return;
     }
