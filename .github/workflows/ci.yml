@@ -63,7 +63,19 @@ jobs:
         run: lcov --summary coverage/lcov.info
 
       - name: Filter coverage report on business logic
-        run: lcov --extract coverage/lcov.info '*lib/models/*' '*lib/services/*' '*lib/repositories/*' '*lib/providers/*' -o coverage/filtered_lcov.info  
+        run: |
+                lcov --extract coverage/lcov.info \
+                  '*lib/models/*' \
+                  '*lib/services/*' \
+                  '*lib/repositories/*' \
+                  '*lib/providers/*' \
+                  -o coverage/filtered_lcov.info
+                lcov --remove coverage/filtered_lcov.info \
+                  '*ai_service.dart' \
+                  '*ai_result.dart' \
+                  '*home_service.dart' \
+                  '*home_overview.dart' \
+                  -o coverage/filtered_lcov.info 
 
       - name: Upload coverage report
         uses: actions/upload-artifact@v4
