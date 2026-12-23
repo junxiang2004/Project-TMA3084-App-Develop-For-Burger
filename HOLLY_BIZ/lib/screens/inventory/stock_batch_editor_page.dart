@@ -25,11 +25,11 @@ class StockBatchEditorPage extends StatefulWidget {
   final String? batchId;
 
   const StockBatchEditorPage(
-      this.mode, [
-        this.ingredientId,
-        this.batchId,
-        Key? key,
-      ]) : super(key: key);
+    this.mode, [
+    this.ingredientId,
+    this.batchId,
+    Key? key,
+  ]) : super(key: key);
 
   @override
   StockBatchEditorPageState createState() => StockBatchEditorPageState();
@@ -84,7 +84,7 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
 
     if (ingredientId == null && store.ingredients.isNotEmpty) {
       final Ingredient firstActive = store.ingredients.firstWhere(
-            (Ingredient i) => i.isActive,
+        (Ingredient i) => i.isActive,
         orElse: () => store.ingredients.first,
       );
       ingredientId = firstActive.id;
@@ -163,10 +163,10 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
                         ),
                         trailing: ing.id == ingredientId
                             ? const Icon(
-                          Icons.check,
-                          color: _kPrimaryGreen,
-                          size: 18,
-                        )
+                                Icons.check,
+                                color: _kPrimaryGreen,
+                                size: 18,
+                              )
                             : null,
                         onTap: () => Navigator.of(dialogContext).pop(ing),
                       );
@@ -281,9 +281,9 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
         final Quantity receivedQty = existing == null
             ? quantity
             : Quantity(
-          milliUnits: existing.receivedQuantity.milliUnits,
-          unit: ingredient.unit,
-        );
+                milliUnits: existing.receivedQuantity.milliUnits,
+                unit: ingredient.unit,
+              );
         final StockBatch value = StockBatch(
           id: existing?.id ?? batchId,
           ingredientId: existing?.ingredientId ?? ingredient.id!,
@@ -317,7 +317,7 @@ class StockBatchEditorPageState extends State<StockBatchEditorPage> {
     final int enteredMilli = parseMilliUnits(_quantityController.text);
     final double? parsedCost = double.tryParse(_costController.text.trim());
     final int? unitCostCents =
-    (enteredMilli > 0 && parsedCost != null && parsedCost >= 0)
+        (enteredMilli > 0 && parsedCost != null && parsedCost >= 0)
         ? ((parsedCost * 100) / (enteredMilli / 1000.0)).round()
         : null;
 

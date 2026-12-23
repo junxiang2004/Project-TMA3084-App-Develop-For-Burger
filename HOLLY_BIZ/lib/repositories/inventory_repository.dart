@@ -15,11 +15,11 @@ class InventoryRepository {
     final Quantity normalizedThreshold = rawThreshold == null
         ? Quantity(milliUnits: 0, unit: value.unit)
         : Quantity(
-      milliUnits: rawThreshold.milliUnits < 0
-          ? 0
-          : rawThreshold.milliUnits,
-      unit: rawThreshold.unit,
-    );
+            milliUnits: rawThreshold.milliUnits < 0
+                ? 0
+                : rawThreshold.milliUnits,
+            unit: rawThreshold.unit,
+          );
 
     final Ingredient normalized = Ingredient(
       id: value.id,
