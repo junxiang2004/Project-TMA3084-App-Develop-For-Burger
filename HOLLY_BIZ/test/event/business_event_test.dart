@@ -202,8 +202,10 @@ void main() {
       expect(doc.data()!['name'], equals('Spring Gala'));
       expect(doc.data()!['requestId'], equals('req-001'));
 
-      final summary =
-          await db.collection('financialSummaries').doc(result.id).get();
+      final summary = await db
+          .collection('financialSummaries')
+          .doc(result.id)
+          .get();
       expect(summary.exists, isTrue);
     });
 
@@ -227,31 +229,33 @@ void main() {
       expect(result.id, equals('evt-dup'));
     });
 
-    test('updateEvent throws exception when event ID is missing or non-existent',
-        () async {
-      final eventNoId = BusinessEvent(
-        name: 'No ID Event',
-        startDate: DateTime(2026, 4, 1),
-        endDate: DateTime(2026, 4, 5),
-      );
+    test(
+      'updateEvent throws exception when event ID is missing or non-existent',
+      () async {
+        final eventNoId = BusinessEvent(
+          name: 'No ID Event',
+          startDate: DateTime(2026, 4, 1),
+          endDate: DateTime(2026, 4, 5),
+        );
 
-      await expectLater(
-        service.updateEvent(eventNoId),
-        throwsA(isA<Exception>()),
-      );
+        await expectLater(
+          service.updateEvent(eventNoId),
+          throwsA(isA<Exception>()),
+        );
 
-      final eventNotFound = BusinessEvent(
-        id: 'evt-missing',
-        name: 'Missing Event',
-        startDate: DateTime(2026, 4, 1),
-        endDate: DateTime(2026, 4, 5),
-      );
+        final eventNotFound = BusinessEvent(
+          id: 'evt-missing',
+          name: 'Missing Event',
+          startDate: DateTime(2026, 4, 1),
+          endDate: DateTime(2026, 4, 5),
+        );
 
-      await expectLater(
-        service.updateEvent(eventNotFound),
-        throwsA(isA<Exception>()),
-      );
-    });
+        await expectLater(
+          service.updateEvent(eventNotFound),
+          throwsA(isA<Exception>()),
+        );
+      },
+    );
 
     test('closeEvent updates status to Closed', () async {
       await db.collection('events').doc('evt-open').set({
@@ -269,13 +273,7 @@ void main() {
     test('closeEvent throws AppError when event is not found', () async {
       await expectLater(
         service.closeEvent('evt-nonexistent'),
-        throwsA(
-          isA<AppError>().having(
-            (e) => e.code,
-            'code',
-            'missing-event',
-          ),
-        ),
+        throwsA(isA<AppError>().having((e) => e.code, 'code', 'missing-event')),
       );
     });
 
