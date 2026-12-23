@@ -2,17 +2,13 @@ import 'package:flutter/foundation.dart';
 
 import '../core/app_error.dart';
 import '../models/inventory_models.dart';
-import '../models/product_models.dart';
 import '../repositories/inventory_repository.dart';
-import '../repositories/product_repository.dart';
 import '../services/storage_service.dart';
 
 class AppStore extends ChangeNotifier {
   final StorageService _storage;
-  final ProductRepository _productRepo;
   final InventoryRepository _inventoryRepo;
 
-  List<Product> products = <Product>[];
   List<Ingredient> ingredients = <Ingredient>[];
   List<StockBatch> stockBatches = <StockBatch>[];
   String? selectedEventId = 'evt_01';
@@ -20,21 +16,16 @@ class AppStore extends ChangeNotifier {
   bool isSaving = false;
   AppError? error;
 
-  AppStore({
-    ProductRepository? productRepository,
-    InventoryRepository? inventoryRepository,
-  }) : this._withStorage(
-         StorageService(),
-         productRepository: productRepository,
-         inventoryRepository: inventoryRepository,
-       );
+  AppStore({InventoryRepository? inventoryRepository})
+    : this._withStorage(
+        StorageService(),
+        inventoryRepository: inventoryRepository,
+      );
 
   AppStore._withStorage(
     StorageService defaultStorage, {
-    ProductRepository? productRepository,
     InventoryRepository? inventoryRepository,
   }) : _storage = defaultStorage,
-       _productRepo = productRepository ?? ProductRepository(defaultStorage),
        _inventoryRepo =
            inventoryRepository ?? InventoryRepository(defaultStorage) {
     _syncFromRepositories();
@@ -44,7 +35,6 @@ class AppStore extends ChangeNotifier {
   }
 
   void _syncFromRepositories() {
-    products = _productRepo.fetchProducts();
     ingredients = _inventoryRepo.fetchIngredients();
     stockBatches = _inventoryRepo.fetchStockBatches();
   }
@@ -62,13 +52,6 @@ class AppStore extends ChangeNotifier {
       isLoading = false;
       notifyListeners();
     }
-  }
-
-  Product? productById(String id) {
-    for (final Product p in products) {
-      if (p.id == id) return p;
-    }
-    return null;
   }
 
   Ingredient? ingredientById(String id) {
@@ -190,98 +173,13 @@ class AppStore extends ChangeNotifier {
     }
   }
 
-  ProductCostResult costFor(String productId) {
-    final Product? product = productById(productId);
-    if (product == null) {
-      return ProductCostResult(
-        productId: productId,
-        costCents: null,
-        unitProfitCents: null,
-        marginPercent: null,
-        missingIngredientIds: const <String>[],
-      );
-    }
-
-    final DateTime now = DateTime.now();
-    int totalCost = 0;
-    final List<String> missing = <String>[];
-
-    for (final RecipeItem item in product.recipe) {
-      final List<StockBatch> batches = batchesFor(item.ingredientId);
-      final List<StockBatch> usable = batches
-          .where(
-            (StockBatch b) =>
-                b.remainingQuantity.milliUnits > 0 &&
-                !b.expiryDate.isBefore(now),
-          )
-          .toList();
-      final List<StockBatch> positive = batches
-          .where((StockBatch b) => b.remainingQuantity.milliUnits > 0)
-          .toList();
-      final List<StockBatch> pool = usable.isNotEmpty
-          ? usable
-          : (positive.isNotEmpty ? positive : batches);
-
-      int? lineCents;
-      for (final StockBatch batch in pool) {
-        if (batch.remainingQuantity.milliUnits > 0 &&
-            batch.remainingCostCents != null) {
-          lineCents =
-              ((item.quantityPerProduct.milliUnits *
-                          batch.remainingCostCents!) /
-                      batch.remainingQuantity.milliUnits)
-                  .round();
-          break;
-        }
-        if (batch.receivedQuantity.milliUnits > 0 &&
-            batch.purchaseCostCents != null) {
-          lineCents =
-              ((item.quantityPerProduct.milliUnits * batch.purchaseCostCents!) /
-                      batch.receivedQuantity.milliUnits)
-                  .round();
-          break;
-        }
-      }
-
-      if (lineCents == null) {
-        missing.add(item.ingredientId);
-      } else {
-        totalCost += lineCents;
-      }
-    }
-
-    if (missing.isNotEmpty) {
-      return ProductCostResult(
-        productId: productId,
-        costCents: null,
-        unitProfitCents: null,
-        marginPercent: null,
-        missingIngredientIds: missing,
-      );
-    }
-
-    final int unitProfit = product.sellingPriceCents - totalCost;
-    final double margin = product.sellingPriceCents > 0
-        ? (unitProfit / product.sellingPriceCents) * 100.0
-        : 0.0;
-
-    return ProductCostResult(
-      productId: productId,
-      costCents: totalCost,
-      unitProfitCents: unitProfit,
-      marginPercent: margin,
-      missingIngredientIds: const <String>[],
-    );
-  }
-
-  Future<Product> saveProduct(Product value) async {
+  Future<void> deleteStockBatch(String batchId) async {
     isSaving = true;
     error = null;
     notifyListeners();
     try {
-      final Product saved = await _productRepo.saveProduct(value);
+      await _storage.deleteStockBatch(batchId);
       _syncFromRepositories();
-      return saved;
     } on AppError catch (e) {
       error = e;
       rethrow;
@@ -291,12 +189,12 @@ class AppStore extends ChangeNotifier {
     }
   }
 
-  Future<void> deleteProduct(String id) async {
+  Future<void> deleteIngredient(String targetIngredientId) async {
     isSaving = true;
     error = null;
     notifyListeners();
     try {
-      await _productRepo.deleteProduct(id);
+      await _storage.deleteIngredient(targetIngredientId);
       _syncFromRepositories();
     } on AppError catch (e) {
       error = e;

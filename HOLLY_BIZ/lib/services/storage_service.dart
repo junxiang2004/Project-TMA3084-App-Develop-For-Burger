@@ -4,21 +4,18 @@ import 'package:firebase_core/firebase_core.dart';
 import '../core/app_error.dart';
 import '../models/enums.dart';
 import '../models/inventory_models.dart';
-import '../models/product_models.dart';
 
 class StorageService {
   final FirebaseFirestore? _firestoreOverride;
   final List<Ingredient> _ingredients = <Ingredient>[];
   final List<StockBatch> _stockBatches = <StockBatch>[];
-  final List<Product> _products = <Product>[];
   final Map<String, StockBatch> _receivedRequestCache = <String, StockBatch>{};
   int _nextBatchNumber = 108;
 
   StorageService({FirebaseFirestore? firestore})
     : _firestoreOverride = firestore {
     if (!isCloudEnabled) {
-      _seedLocalInventory();
-      _seedLocalProducts();
+      _seedLocalMemory();
     }
   }
 
@@ -31,7 +28,6 @@ class StorageService {
       List<Ingredient>.unmodifiable(_ingredients);
   List<StockBatch> get stockBatches =>
       List<StockBatch>.unmodifiable(_stockBatches);
-  List<Product> get products => List<Product>.unmodifiable(_products);
 
   Future<void> initialize() async {
     if (!isCloudEnabled) return;
@@ -43,31 +39,20 @@ class StorageService {
       final QuerySnapshot batchesSnap = await _db
           .collection('stock_batches')
           .get();
-      final QuerySnapshot productsSnap = await _db.collection('products').get();
 
-      bool didSeed = false;
       if (ingredientsSnap.docs.isEmpty && batchesSnap.docs.isEmpty) {
-        await _seedInventoryFirestore();
-        didSeed = true;
-      }
-      if (productsSnap.docs.isEmpty) {
-        await _seedProductsFirestore();
-        didSeed = true;
-      }
-
-      if (didSeed) {
+        await _seedFirestore();
         await _loadFromFirestore();
       } else {
         _applySnapshots(
           ingredientsSnap: ingredientsSnap,
           batchesSnap: batchesSnap,
-          productsSnap: productsSnap,
         );
       }
     } on FirebaseException catch (e) {
       throw AppError(
         code: e.code,
-        message: e.message ?? 'Failed to load data from Firebase.',
+        message: e.message ?? 'Failed to load inventory from Firebase.',
         retryable: true,
       );
     }
@@ -80,26 +65,20 @@ class StorageService {
     final QuerySnapshot batchesSnap = await _db
         .collection('stock_batches')
         .get();
-    final QuerySnapshot productsSnap = await _db.collection('products').get();
 
-    _applySnapshots(
-      ingredientsSnap: ingredientsSnap,
-      batchesSnap: batchesSnap,
-      productsSnap: productsSnap,
-    );
+    _applySnapshots(ingredientsSnap: ingredientsSnap, batchesSnap: batchesSnap);
   }
 
   void _applySnapshots({
     required QuerySnapshot ingredientsSnap,
     required QuerySnapshot batchesSnap,
-    required QuerySnapshot productsSnap,
   }) {
     _ingredients
       ..clear()
       ..addAll(
         ingredientsSnap.docs.map((QueryDocumentSnapshot doc) {
-          final Map<String, dynamic> data = Map<String, dynamic>.from(
-            (doc.data() as Map?) ?? const <String, dynamic>{},
+          final Map<String, dynamic> data = Map<String, dynamic>.of(
+            (doc.data() as Map<String, dynamic>?) ?? <String, dynamic>{},
           );
           data['id'] ??= doc.id;
           return Ingredient.fromJson(data);
@@ -113,8 +92,8 @@ class StorageService {
       ..clear()
       ..addAll(
         batchesSnap.docs.map((QueryDocumentSnapshot doc) {
-          final Map<String, dynamic> data = Map<String, dynamic>.from(
-            (doc.data() as Map?) ?? const <String, dynamic>{},
+          final Map<String, dynamic> data = Map<String, dynamic>.of(
+            (doc.data() as Map<String, dynamic>?) ?? <String, dynamic>{},
           );
           data['id'] ??= doc.id;
           final StockBatch batch = StockBatch.fromJson(data);
@@ -130,22 +109,10 @@ class StorageService {
       );
 
     _nextBatchNumber = maxBatchNum + 1;
-
-    _products
-      ..clear()
-      ..addAll(
-        productsSnap.docs.map((QueryDocumentSnapshot doc) {
-          final Map<String, dynamic> data = Map<String, dynamic>.from(
-            (doc.data() as Map?) ?? const <String, dynamic>{},
-          );
-          data['id'] ??= doc.id;
-          return Product.fromJson(data);
-        }),
-      );
   }
 
-  Future<void> _seedInventoryFirestore() async {
-    _seedLocalInventory();
+  Future<void> _seedFirestore() async {
+    _seedLocalMemory();
     final WriteBatch batch = _db.batch();
 
     for (final Ingredient ing in _ingredients) {
@@ -176,19 +143,7 @@ class StorageService {
     await batch.commit();
   }
 
-  Future<void> _seedProductsFirestore() async {
-    _seedLocalProducts();
-    final WriteBatch batch = _db.batch();
-
-    for (final Product product in _products) {
-      final DocumentReference ref = _db.collection('products').doc(product.id);
-      batch.set(ref, product.toJson());
-    }
-
-    await batch.commit();
-  }
-
-  void _seedLocalInventory() {
+  void _seedLocalMemory() {
     final DateTime now = DateTime.now();
 
     _ingredients
@@ -381,175 +336,6 @@ class StorageService {
       ]);
   }
 
-  void _seedLocalProducts() {
-    _products
-      ..clear()
-      ..addAll(const <Product>[
-        Product(
-          id: 'prod_holly_classic',
-          name: 'Holly Classic',
-          sellingPriceCents: 1200,
-          isActive: true,
-          version: 1,
-          recipe: <RecipeItem>[
-            RecipeItem(
-              ingredientId: 'ing_bun',
-              quantityPerProduct: Quantity(
-                milliUnits: 1000,
-                unit: MeasurementUnit.pcs,
-              ),
-            ),
-            RecipeItem(
-              ingredientId: 'ing_beef',
-              quantityPerProduct: Quantity(
-                milliUnits: 1000,
-                unit: MeasurementUnit.pcs,
-              ),
-            ),
-            RecipeItem(
-              ingredientId: 'ing_sauce',
-              quantityPerProduct: Quantity(
-                milliUnits: 20000,
-                unit: MeasurementUnit.ml,
-              ),
-            ),
-            RecipeItem(
-              ingredientId: 'ing_lettuce',
-              quantityPerProduct: Quantity(
-                milliUnits: 25000,
-                unit: MeasurementUnit.g,
-              ),
-            ),
-          ],
-        ),
-        Product(
-          id: 'prod_cheesy_holly',
-          name: 'Cheesy Holly',
-          sellingPriceCents: 1450,
-          isActive: true,
-          version: 1,
-          recipe: <RecipeItem>[
-            RecipeItem(
-              ingredientId: 'ing_bun',
-              quantityPerProduct: Quantity(
-                milliUnits: 1000,
-                unit: MeasurementUnit.pcs,
-              ),
-            ),
-            RecipeItem(
-              ingredientId: 'ing_beef',
-              quantityPerProduct: Quantity(
-                milliUnits: 1000,
-                unit: MeasurementUnit.pcs,
-              ),
-            ),
-            RecipeItem(
-              ingredientId: 'ing_cheese',
-              quantityPerProduct: Quantity(
-                milliUnits: 2000,
-                unit: MeasurementUnit.pcs,
-              ),
-            ),
-            RecipeItem(
-              ingredientId: 'ing_sauce',
-              quantityPerProduct: Quantity(
-                milliUnits: 20000,
-                unit: MeasurementUnit.ml,
-              ),
-            ),
-            RecipeItem(
-              ingredientId: 'ing_lettuce',
-              quantityPerProduct: Quantity(
-                milliUnits: 25000,
-                unit: MeasurementUnit.g,
-              ),
-            ),
-          ],
-        ),
-        Product(
-          id: 'prod_crispy_chicken',
-          name: 'Crispy Chicken',
-          sellingPriceCents: 1100,
-          isActive: true,
-          version: 1,
-          recipe: <RecipeItem>[
-            RecipeItem(
-              ingredientId: 'ing_bun',
-              quantityPerProduct: Quantity(
-                milliUnits: 1000,
-                unit: MeasurementUnit.pcs,
-              ),
-            ),
-            RecipeItem(
-              ingredientId: 'ing_chicken',
-              quantityPerProduct: Quantity(
-                milliUnits: 1000,
-                unit: MeasurementUnit.pcs,
-              ),
-            ),
-            RecipeItem(
-              ingredientId: 'ing_sauce',
-              quantityPerProduct: Quantity(
-                milliUnits: 20000,
-                unit: MeasurementUnit.ml,
-              ),
-            ),
-            RecipeItem(
-              ingredientId: 'ing_lettuce',
-              quantityPerProduct: Quantity(
-                milliUnits: 25000,
-                unit: MeasurementUnit.g,
-              ),
-            ),
-          ],
-        ),
-        Product(
-          id: 'prod_double_trouble',
-          name: 'Double Trouble',
-          sellingPriceCents: 1900,
-          isActive: true,
-          version: 1,
-          recipe: <RecipeItem>[
-            RecipeItem(
-              ingredientId: 'ing_bun',
-              quantityPerProduct: Quantity(
-                milliUnits: 1000,
-                unit: MeasurementUnit.pcs,
-              ),
-            ),
-            RecipeItem(
-              ingredientId: 'ing_beef',
-              quantityPerProduct: Quantity(
-                milliUnits: 2000,
-                unit: MeasurementUnit.pcs,
-              ),
-            ),
-            RecipeItem(
-              ingredientId: 'ing_cheese',
-              quantityPerProduct: Quantity(
-                milliUnits: 2000,
-                unit: MeasurementUnit.pcs,
-              ),
-            ),
-            RecipeItem(
-              ingredientId: 'ing_sauce',
-              quantityPerProduct: Quantity(
-                milliUnits: 25000,
-                unit: MeasurementUnit.ml,
-              ),
-            ),
-            RecipeItem(
-              ingredientId: 'ing_lettuce',
-              quantityPerProduct: Quantity(
-                milliUnits: 25000,
-                unit: MeasurementUnit.g,
-              ),
-            ),
-          ],
-        ),
-      ]);
-  }
-
   String _buildIngredientIdFromName(String name) {
     final String normalized = name
         .trim()
@@ -683,29 +469,14 @@ class StorageService {
     return saved;
   }
 
-  Future<Product> upsertProduct(Product value) async {
-    final String savedId = (value.id != null && value.id!.trim().isNotEmpty)
-        ? value.id!.trim()
-        : (isCloudEnabled
-              ? _db.collection('products').doc().id
-              : 'prod_${DateTime.now().millisecondsSinceEpoch}');
-
-    final Product saved = Product(
-      id: savedId,
-      name: value.name,
-      sellingPriceCents: value.sellingPriceCents,
-      recipe: value.recipe,
-      isActive: value.isActive,
-      version: value.version + 1,
-    );
-
+  Future<void> deleteStockBatch(String batchId) async {
     if (isCloudEnabled) {
       try {
-        await _db.collection('products').doc(savedId).set(saved.toJson());
+        await _db.collection('stock_batches').doc(batchId).delete();
       } on FirebaseException catch (e) {
         throw AppError(
           code: e.code,
-          message: e.message ?? 'Failed to save product to Firebase.',
+          message: e.message ?? 'Failed to delete stock batch from Firebase.',
           retryable: true,
         );
       }
@@ -713,31 +484,30 @@ class StorageService {
       await Future<void>.delayed(const Duration(milliseconds: 160));
     }
 
-    final int idx = _products.indexWhere((Product p) => p.id == savedId);
-    if (idx >= 0) {
-      _products[idx] = saved;
-    } else {
-      _products.add(saved);
-    }
-    return saved;
+    _stockBatches.removeWhere((StockBatch b) => b.id == batchId);
+    _receivedRequestCache.removeWhere(
+      (_, StockBatch cached) => cached.id == batchId,
+    );
   }
 
-  Future<void> deleteProduct(String id) async {
-    final String targetId = id.trim();
-    if (targetId.isEmpty) {
-      throw const AppError(
-        code: 'missing-id',
-        message: 'Product ID is required for delete.',
-      );
-    }
-
+  Future<void> deleteIngredient(String ingredientId) async {
     if (isCloudEnabled) {
       try {
-        await _db.collection('products').doc(targetId).delete();
+        final QuerySnapshot relatedBatches = await _db
+            .collection('stock_batches')
+            .where('ingredientId', isEqualTo: ingredientId)
+            .get();
+
+        final WriteBatch batch = _db.batch();
+        for (final QueryDocumentSnapshot doc in relatedBatches.docs) {
+          batch.delete(doc.reference);
+        }
+        batch.delete(_db.collection('ingredients').doc(ingredientId));
+        await batch.commit();
       } on FirebaseException catch (e) {
         throw AppError(
           code: e.code,
-          message: e.message ?? 'Failed to delete product from Firebase.',
+          message: e.message ?? 'Failed to delete ingredient from Firebase.',
           retryable: true,
         );
       }
@@ -745,6 +515,10 @@ class StorageService {
       await Future<void>.delayed(const Duration(milliseconds: 160));
     }
 
-    _products.removeWhere((Product p) => p.id == targetId);
+    _stockBatches.removeWhere((StockBatch b) => b.ingredientId == ingredientId);
+    _ingredients.removeWhere((Ingredient i) => i.id == ingredientId);
+    _receivedRequestCache.removeWhere(
+      (_, StockBatch cached) => cached.ingredientId == ingredientId,
+    );
   }
 }
