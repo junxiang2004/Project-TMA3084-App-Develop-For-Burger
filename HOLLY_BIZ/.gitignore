@@ -1,59 +1,107 @@
-# Miscellaneous
-*.class
-*.log
-*.pyc
-*.swp
-.DS_Store
-.atom/
-.build/
-.buildlog/
-.history
-.svn/
-.swiftpm/
-migrate_working_dir/
+# Original project backup.
+original-files-backup.zip
 
-# IntelliJ related
-*.iml
-*.ipr
-*.iws
+# Local editor settings and generated dependencies.
 .idea/
+*.iml
+**/node_modules/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# Firebase configuration is supplied locally or through GitHub Secrets.
+**/firebase_options.dart
+**/google-services.json
+**/GoogleService-Info.plist
 
-# Flutter/Dart/Pub related
-**/doc/api/
-**/ios/Flutter/.last_build_id
-.dart_tool/
-.flutter-plugins-dependencies
-.pub-cache/
-.pub/
+# Local AI secrets and generated backend JavaScript.
+**/.secret.local
+**/.env
+**/.env.*
+/functions/lib/
+
+# Flutter project rules.
+/**/*.class
+/**/*.log
+/**/*.pyc
+/**/*.swp
+/**/.DS_Store
+/**/.atom/
+/**/.build/
+/**/.buildlog/
+/**/.history
+/**/.svn/
+/**/.swiftpm/
+/**/migrate_working_dir/
+/**/*.ipr
+/**/*.iws
+/**/doc/api/
+/**/ios/Flutter/.last_build_id
+/**/.dart_tool/
+/**/.flutter-plugins-dependencies
+/**/.pub-cache/
+/**/.pub/
 /build/
 /coverage/
-
-# Symbolication related
-app.*.symbols
-
-# Obfuscation related
-app.*.map.json
-
-# Android Studio will place build artifacts here
+/**/app.*.symbols
+/**/app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
-
-# Widget Preview related
-.widget_preview/
-# Original-file backup.
-original-files-backup.zip
-
-# Firebase configuration is supplied locally or by GitHub Actions Secrets.
-firebase_options.dart
-
-# Local AI backend secrets and generated files.
-/functions/.secret.local
+/**/.widget_preview/
 /functions/.env*
-/functions/node_modules/
-/functions/lib/
+
+# Android rules.
+/android/**/gradle-wrapper.jar
+/android/.gradle
+/android/captures/
+/android/gradlew
+/android/gradlew.bat
+/android/local.properties
+/android/**/GeneratedPluginRegistrant.java
+/android/**/.cxx/
+/android/**/key.properties
+/android/**/*.keystore
+/android/**/*.jks
+
+# iOS rules.
+/ios/**/dgph
+/ios/**/*.mode1v3
+/ios/**/*.mode2v3
+/ios/**/*.moved-aside
+/ios/**/*.pbxuser
+/ios/**/*.perspectivev3
+/ios/**/*sync/
+/ios/**/.sconsign.dblite
+/ios/**/.tags*
+/ios/**/.vagrant/
+/ios/**/DerivedData/
+/ios/**/Icon?
+/ios/**/Pods/
+/ios/**/.symlinks/
+/ios/**/profile
+/ios/**/xcuserdata
+/ios/**/.generated/
+/ios/Flutter/App.framework
+/ios/Flutter/Flutter.framework
+/ios/Flutter/Flutter.podspec
+/ios/Flutter/Generated.xcconfig
+/ios/Flutter/ephemeral/
+/ios/Flutter/app.flx
+/ios/Flutter/app.zip
+/ios/Flutter/flutter_assets/
+/ios/Flutter/flutter_export_environment.sh
+/ios/**/ServiceDefinitions.json
+/ios/Runner/GeneratedPluginRegistrant.*
+!/ios/**/default.mode1v3
+!/ios/**/default.mode2v3
+!/ios/**/default.pbxuser
+!/ios/**/default.perspectivev3
+
+# Windows rules.
+/windows/flutter/ephemeral/
+/windows/**/*.suo
+/windows/**/*.user
+/windows/**/*.userosscache
+/windows/**/*.sln.docstates
+/windows/**/x64/
+/windows/**/x86/
+/windows/**/*.[Cc]ache
+!/windows/**/*.[Cc]ache/
