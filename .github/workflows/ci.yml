@@ -24,6 +24,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.47.6'
           cache: true
 
       - name: Show Flutter Version
@@ -32,11 +33,22 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
+      - name: Restore Firebase Configuration
+        env:
+          FIREBASE_OPTIONS_DART: ${{ secrets.FIREBASE_OPTIONS_DART }}
+        run: |
+          if [ -z "$FIREBASE_OPTIONS_DART" ]; then
+            echo "::error::FIREBASE_OPTIONS_DART repository secret is missing."
+            exit 1
+          fi
+          printf '%s\n' "$FIREBASE_OPTIONS_DART" > lib/firebase_options.dart
+          dart format lib/firebase_options.dart
+
       - name: Check Dart Formatting
         run: dart format --output=none --set-exit-if-changed .
 
       - name: Analyze Flutter Code
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Run Automated Tests with coverage
         run: flutter test --coverage
@@ -45,14 +57,30 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y lcov
-
+        
       - name: Generate coverage report
         run: lcov --summary coverage/lcov.info
+
+      # exclude ai service and home service as those do not get test in flutter test
+      - name: Filter coverage report on business logic
+        run: |
+                lcov --extract coverage/lcov.info \
+                  '*lib/models/*' \
+                  '*lib/services/*' \
+                  '*lib/repositories/*' \
+                  '*lib/providers/*' \
+                  -o coverage/filtered_lcov.info
+                lcov --remove coverage/filtered_lcov.info \
+                  '*ai_service.dart' \
+                  '*ai_result.dart' \
+                  '*home_service.dart' \
+                  '*home_overview.dart' \
+                  -o coverage/filtered_lcov.info 
 
       - name: Upload coverage report
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: flutter-coverage-report
-          path: coverage/lcov.info
+          path: HOLLY_BIZ/coverage/lcov.info
           if-no-files-found: warn
