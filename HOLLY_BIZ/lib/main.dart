@@ -19,8 +19,8 @@ import 'screens/finance/financial_dashboard_pages.dart';
 import 'screens/finance/report_pages.dart' show FinancialRecordsPage;
 import 'providers/app_store.dart' as inventory;
 import 'services/app_store.dart' as sales;
-import 'screens/SALES/sales_pages.dart';
-import 'screens/EVENT/event_pages.dart';
+import 'screens/sales/sales_pages.dart';
+import 'screens/event/event_pages.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

@@ -48,7 +48,6 @@ jobs:
         run: dart format --output=none --set-exit-if-changed .
 
       - name: Analyze Flutter Code
-        # Report existing team style infos while keeping errors and warnings fatal.
         run: flutter analyze --no-fatal-infos
 
       - name: Run Automated Tests with coverage
@@ -62,6 +61,7 @@ jobs:
       - name: Generate coverage report
         run: lcov --summary coverage/lcov.info
 
+      # exclude ai service and home service as those do not get test in flutter test
       - name: Filter coverage report on business logic
         run: |
                 lcov --extract coverage/lcov.info \

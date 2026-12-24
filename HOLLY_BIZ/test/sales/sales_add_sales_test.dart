@@ -8,7 +8,7 @@ import 'package:holly_biz/models/enums.dart';
 import 'package:holly_biz/models/inventory_models.dart';
 import 'package:holly_biz/models/product.dart';
 import 'package:holly_biz/models/receipt.dart';
-import 'package:holly_biz/screens/SALES/sales_pages.dart';
+import 'package:holly_biz/screens/sales/sales_pages.dart';
 import 'package:holly_biz/services/app_store.dart';
 import 'package:holly_biz/services/sales_service.dart';
 

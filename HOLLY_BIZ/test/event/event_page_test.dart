@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:holly_biz/screens/EVENT/event_pages.dart';
+import 'package:holly_biz/screens/event/event_pages.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:holly_biz/services/business_event_service.dart';
